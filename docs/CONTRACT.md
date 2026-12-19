@@ -34,8 +34,9 @@ Policy and tools are passed in as data. The core knows nothing about the shop.
 ```python
 # agent/core/agent.py
 class Agent:
-    def __init__(self, *, policy: str, tools: list[ToolSpec], model: ModelClient,
-                 instructions: str = "") -> None: ...
+    def __init__(
+        self, *, policy: str, tools: list[ToolSpec], model: ModelClient, instructions: str = ""
+    ) -> None: ...
 
     def step(self, messages: list[Message]) -> ModelResponse:
         """One model call. Returns the next assistant message: text or tool calls."""
