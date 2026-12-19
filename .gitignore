@@ -1,0 +1,25 @@
+# Secrets
+.env
+.env.*
+!.env.example
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+
+# Local data and run output (benchmark results in bench/results/ are committed)
+*.sqlite
+*.sqlite3
+traces/
+
+# n8n local state
+n8n_data/
+
+# Editor and OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

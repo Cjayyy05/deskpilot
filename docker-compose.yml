@@ -1,0 +1,30 @@
+# Local stack for DeskPilot. Phase 0: n8n only. The agent service joins in Phase 5.
+#
+# Based on n8n's own Docker docs and its compose file (docker/get-n8n-compose.yml),
+# checked 2026-12-20. That official file also runs the n8n Assistant sandbox and
+# external task runners; they are left out here because this project does not need them.
+#
+# Start:  docker compose up -d
+# Stop:   docker compose down        (keeps the n8n_data volume and your workflows)
+
+name: deskpilot
+
+services:
+  n8n:
+    # Pinned on purpose. Change the tag deliberately, after reading the release notes.
+    # 3.6.8 was the latest stable release on 2026-12-20.
+    image: docker.io/n8nio/n8n:3.6.8
+    restart: unless-stopped
+    ports:
+      # Bound to this computer only, so n8n is not reachable from the network.
+      - "127.0.0.1:5678:5678"
+    environment:
+      # Timezone for Schedule Trigger nodes, and for the system clock. Set both in .env.
+      GENERIC_TIMEZONE: ${GENERIC_TIMEZONE:-UTC}
+      TZ: ${TZ:-UTC}
+      N8N_ENFORCE_SETTINGS_FILE_PERMISSIONS: "true"
+    volumes:
+      - n8n_data:/home/node/.n8n
+
+volumes:
+  n8n_data:
