@@ -43,6 +43,7 @@ Run these from the project folder. Add each new one here when it is created: the
 | Run the tests | `uv run pytest` |
 | Lint | `uv run ruff check .` |
 | Check formatting | `uv run ruff format --check .` (drop `--check` to fix) |
+| Rebuild the shop database from scratch | `uv run python -m agent.domains.shop.build_db` (writes `agent/domains/shop/data/shop.sqlite`, prints content and file SHA-256) |
 | Start n8n | `docker compose up -d`, then open http://localhost:5678 |
 | Stop n8n, keep its data | `docker compose down` |
 | n8n logs | `docker compose logs -f n8n` |
