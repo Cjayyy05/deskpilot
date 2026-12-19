@@ -15,6 +15,12 @@ __pycache__/
 *.sqlite3
 traces/
 
+# tau-bench checkout used by bench/
+bench/.tau2-bench/
+
+# JavaScript tooling for apps-script tests
+node_modules/
+
 # n8n local state
 n8n_data/
 
