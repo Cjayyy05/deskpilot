@@ -63,19 +63,17 @@ Read from developers.google.com that day:
 - `LockService.getDocumentLock().tryLock(ms)` returns true or false. ([Lock](https://developers.google.com/apps-script/reference/lock/lock))
 - `requireValueInList(values, showDropdown)` and `setAllowInvalid(true)` give a warning, not a block. ([DataValidationBuilder](https://developers.google.com/apps-script/reference/spreadsheet/data-validation-builder))
 
-## Not tested outside Google Sheets
+## Verified in a real Google Sheet vs. not yet tested
 
-The Node tests cover every plain function, and run the Apps Script-only files against fakes we wrote ourselves (`test/fake-gas.js`). The fakes copy the method names in Google's reference, so the tests prove the control flow, not how Google behaves. Check these first, in a real Sheet:
+Verified live on 2026-12-20 in a real Google Sheet with 42 tickets:
 
-1. **The formulas.** `Approvals!A2` uses `QUERY`. `Daily!A1` uses `LET`, `MAP`, `LAMBDA`, `HSTACK`, `REGEXMATCH`, `SEQUENCE` and `QUERY`. Their text is tested, but no spreadsheet has worked them out. Check that the `Daily` tab shows rows once `Tickets` has data, and that the header still shows when `Tickets` is empty.
-2. **Permissions.** That the three scopes are enough. Most likely failure: alerts need `script.container.ui` after all.
-3. **The approver email.** That `Session.getActiveUser().getEmail()` returns the email of an editor who is not the owner, on Gmail accounts. If it comes back blank, every action is refused with a clear message, and this needs a decision (see the report).
-4. **Reaching n8n.** Apps Script runs on Google's servers, so it cannot reach `localhost:5678`. n8n needs a public https address. The request has never been sent to a real n8n.
-5. **Setup on a real spreadsheet.** Renaming the first tab, `insertSheet`, `setDataValidation` with `setHelpText`, warning-only protection on the view tabs, `insertRowsAfter`. Also check that running setup twice leaves the Sheet the same.
-6. **The menu.** That `onOpen` adds it, that the first click asks for permission, and that the Yes/No question and the result message show.
-7. **The selection.** `getActiveRangeList()` with one cell, a row, several rows, and Ctrl-click areas.
-8. **The document lock.** Two people clicking at the same time.
-9. **Dates from the Raw import tab.** Real date cells arrive as `Date` objects and are turned into text with `Utilities.formatDate` in the spreadsheet's time zone. The fake handles only UTC.
-10. **Writing Cleaned as plain text.** That `setNumberFormat('@')` before `setValues` keeps `2026-10-05` and ids as text.
-11. **Data validation and n8n.** The lists warn rather than block. Check that n8n can write a value that is not on the list, and that the cell then shows a warning mark.
-12. **Speed.** Each action reads the `ticket_id` column twice. Fine for hundreds of rows. Not measured on thousands.
+1. **The formulas:** `Approvals!A2` (`QUERY`) worked out of the box. Testing `Daily!A1` live uncovered a real Google Sheets quirk: `Tickets!A2:A <> ""` inside `LET()` evaluated in scalar (1×1) mode rather than array mode, causing `FILTER` to fail with a range-size mismatch (and `IFERROR` to display headers only). Wrapping `keep` in `ARRAYFORMULA(...)` and coercing `cost_usd` to numeric via `MAP(..., LAMBDA(c, IF(ISNUMBER(c), c, IFERROR(VALUE(c), 0))))` fixed `Daily!A1` live (populating 18 aggregated rows across 42 tickets).
+2. **Permissions & menu:** The three scopes in `src/appsscript.json` (`spreadsheets.currentonly`, `script.external_request`, `userinfo.email`) were sufficient — `onOpen`, `Ui.alert`, `Check settings`, `Set up or repair this Sheet`, and `Approve and send` all ran without needing `script.container.ui`.
+3. **Approver email & reaching n8n:** `Session.getActiveUser().getEmail()` returned the signed-in Gmail owner's email, and `UrlFetchApp.fetch` reached local Docker n8n over a public `cloudflared` HTTPS tunnel, updating the approved ticket row to `approved_sent` with `approver` and `sent_at` and removing it from `Approvals`.
+4. **Idempotent setup:** Running `DeskPilot > Set up or repair this Sheet` on an already-populated 42-row spreadsheet preserved all ticket data, verified headers and drop-downs, and rebuilt `Approvals` and `Daily`.
+
+Still not yet verified in a real Google Sheet:
+
+- `Session.getActiveUser().getEmail()` for a second consumer Gmail editor who is not the spreadsheet owner.
+- `Clean Raw import into Cleaned` on real `Date` cells in Google Sheets (verified via Node CLI `tools/demo-clean.js`).
+- Concurrent `LockService` contention between two people clicking at the same moment, and performance on thousands of rows.

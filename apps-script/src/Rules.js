@@ -615,9 +615,9 @@ var DeskPilotRules = (function () {
       labels[4] +
       "'";
     var data =
-      'LET(keep, ' +
+      'LET(keep, ARRAYFORMULA(' +
       col('ticket_id') +
-      ' <> "", rec, FILTER(' +
+      ' <> ""), rec, FILTER(' +
       col('received_at') +
       ', keep), HSTACK(' +
       'MAP(rec, LAMBDA(x, IF(ISNUMBER(x), TEXT(x, "yyyy-mm-dd"), IF(REGEXMATCH(TO_TEXT(x), "^\\d{4}-\\d{2}-\\d{2}"), LEFT(TO_TEXT(x), 10), "")))), ' +
@@ -625,9 +625,9 @@ var DeskPilotRules = (function () {
       col('category') +
       ', keep), FILTER(' +
       col('decision') +
-      ', keep), FILTER(' +
+      ', keep), MAP(FILTER(' +
       col('cost_usd') +
-      ', keep), SEQUENCE(ROWS(rec), 1, 1, 0)))';
+      ', keep), LAMBDA(c, IF(ISNUMBER(c), c, IFERROR(VALUE(c), 0)))), SEQUENCE(ROWS(rec), 1, 1, 0)))';
     var fallback =
       '{' +
       labels

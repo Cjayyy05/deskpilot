@@ -281,9 +281,12 @@ test('Approvals formula follows the columns when they are not in the standard or
 
 test('Daily formula reads the right columns and labels the output', () => {
   const f = R.dailyFormula(S.headerPositions(S.TICKET_COLUMNS));
-  assert.match(f, /^=IFERROR\(QUERY\(LET\(keep, 'Tickets'!A2:A <> ""/);
+  assert.match(f, /^=IFERROR\(QUERY\(LET\(keep, ARRAYFORMULA\('Tickets'!A2:A <> ""\)/);
   assert.match(f, /FILTER\('Tickets'!B2:B, keep\)/);
-  assert.match(f, /FILTER\('Tickets'!G2:G, keep\), FILTER\('Tickets'!H2:H, keep\), FILTER\('Tickets'!R2:R, keep\)/);
+  assert.match(
+    f,
+    /FILTER\('Tickets'!G2:G, keep\), FILTER\('Tickets'!H2:H, keep\), MAP\(FILTER\('Tickets'!R2:R, keep\), LAMBDA\(c, IF\(ISNUMBER\(c\), c, IFERROR\(VALUE\(c\), 0\)\)\)\)/
+  );
   assert.match(f, /REGEXMATCH\(TO_TEXT\(x\), "\^\\d\{4\}-\\d\{2\}-\\d\{2\}"\)/);
   assert.match(f, /label Col1 'date', Col2 'category', Col3 'decision', sum\(Col5\) 'tickets', sum\(Col4\) 'cost_usd'/);
   assert.match(f, /\{"date", "category", "decision", "tickets", "cost_usd"\}\)$/);
