@@ -53,7 +53,7 @@ The agent makes every judgement. n8n only moves tickets between the customer, th
 
 ## Set up and run the offline tests
 
-You need Windows with PowerShell. These commands come from [CLAUDE.md](CLAUDE.md) and the folder READMEs. None of them call a model or cost money.
+You need Windows with PowerShell. These commands come from the folder READMEs and [docs/SETUP-CHECKLIST.md](docs/SETUP-CHECKLIST.md). None of them call a model or cost money.
 
 1. Install uv once, then open a new terminal:
 
@@ -107,7 +107,7 @@ You need Windows with PowerShell. These commands come from [CLAUDE.md](CLAUDE.md
    npm test
    ```
 
-The benchmark folder has its own environment and setup steps: see [bench/README.md](bench/README.md). To start n8n and the agent service locally you need Docker Desktop; see [CLAUDE.md](CLAUDE.md) and [n8n/README.md](n8n/README.md).
+The benchmark folder has its own environment and setup steps: see [bench/README.md](bench/README.md). To start n8n and the agent service locally you need Docker Desktop; see [n8n/README.md](n8n/README.md) and [docs/SETUP-CHECKLIST.md](docs/SETUP-CHECKLIST.md).
 
 ## Dashboard
 
