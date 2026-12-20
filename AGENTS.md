@@ -16,32 +16,38 @@ The project rules are in [CLAUDE.md](CLAUDE.md). They apply to every AI tool, no
 
 ## Where things stand
 
-All the code is written and passes its offline tests. **Nothing has run for real.** No model has been called, so there is no accuracy number, no benchmark score and no cost figure. Nothing has run in a real Google Sheet or a logged-in n8n.
+Updated on 2026-12-20.
 
-[README.md](README.md) has the status of each part. [docs/ROADMAP.md](docs/ROADMAP.md) has the plan. [docs/CONTRACT.md](docs/CONTRACT.md) says how the parts fit together and which files belong to which part.
+- **Phases 0–3 & Model Comparison (Phase 10) verified live:** The agent (`prompt_version: 2026-12-20.3`, with `tenacity==9.2.1` added for LiteLLM retries) has run live on both `gemini/gemini-3.8-flash` and `gemini/gemini-4-hydrogen` across the full 80-case golden set (60 tuning + 20 unseen held-back cases). Both achieved **0 unsafe auto-replies on tuning** (60/60 for 3.8 Flash; 59/60 for 4 Hydrogen) and **18/20 on unseen holdout** (1 unsafe hostile case `GS-X05` on both). `evals/golden/holdout/` has not been opened.
+- **Docker stack running & verified live:** `.env` (gitignored) is configured locally with `GEMINI_API_KEY`, `DESKPILOT_MODEL=gemini/gemini-3.8-flash`, `DESKPILOT_SPEND_CAP_USD=2.00`, `DESKPILOT_SERVICE_KEY`, and `Asia/Kuala_Lumpur` timezone. Both `deskpilot-agent-1` (`127.0.0.1:8000`) and `deskpilot-n8n-1` (`127.0.0.1:5678`) are running; `GET /health`, `401` auth check, live `200` `POST /tickets` inside Docker, and `n8n -> http://agent:8000/health` Compose reachability are all verified.
+- **Still pending live:** n8n owner login & credentials, importing/publishing workflows in n8n, Google Sheet + Apps Script live setup, test mailbox (SMTP+IMAP), tau-bench 2.0 real run, Looker Studio dashboard, and demo video.
+
+[README.md](README.md) has the full results table and status. [docs/ROADMAP.md](docs/ROADMAP.md) has the plan. [docs/CONTRACT.md](docs/CONTRACT.md) says how the parts fit together.
 
 Checks that passed on 2026-12-20:
 
 | Check | Command | Result |
 | --- | --- | --- |
-| Python tests | `uv run pytest` | 463 passed |
+| Python tests | `uv run pytest` | 465 passed |
 | Lint and formatting | `uv run ruff check .` and `uv run ruff format --check .` | Clean |
+| Golden set grounding | `uv run python -m evals validate` | 80 cases, all facts check out |
 | Sheet script tests | `node --test "apps-script/test/*.test.js"` | 88 passed |
 | Reliability workflow logic | `node n8n/workflows/reliability/tests/check-code-nodes.js` | 28 passed |
 | Benchmark adapter tests | from `bench/`: `uv run --no-sync pytest` | 69 passed (takes about 4 minutes) |
-| Agent Docker image | `docker compose up -d --build agent` | Healthy; holds the real pipeline and shop database |
+| Agent Docker image & live API | `docker compose up -d --build` + live `POST /tickets` | Healthy; returns live `200` `TicketResult` and reachable from `n8n` |
 
 ## Git state
 
-Only Phases 0 and 1, the shared contract and the dependencies are committed (last commit `d3d56c0`). **Everything else is uncommitted.** Commit before making large changes, and only when the owner asks.
+All offline work, pre-flight fixes, prompt `2026-12-20.3`, `tenacity`, and live scorecards are committed on `main` (commit before this update: `f510bcc`).
 
 ## Waiting on the owner
 
 Nothing below can be done by an AI tool.
 
-1. Copy `.env.example` to `.env` and add a DeepSeek or Gemini API key.
-2. Run `docker compose up -d`, open http://localhost:5678 after about a minute, and create the n8n owner account.
-3. Create a Google account for the project with an empty Google Sheet.
+1. Open http://localhost:5678 (n8n is already running) and create the n8n owner account.
+2. Create a Google account/empty Google Sheet, paste `apps-script/dist/DeskPilot.gs`, and set up Google Sheets OAuth credentials in n8n (see [docs/guides/sheet-setup.md](docs/guides/sheet-setup.md) and [n8n/README.md](n8n/README.md)).
+3. Set up a free test mailbox (SMTP + IMAP) and create the 5 n8n credentials before running the CLI workflow import commands.
+4. For Phase 4 (`tau-bench`), add `OPENAI_API_KEY` (official config) or `DEEPSEEK_API_KEY` (budget config) to `.env`.
 
 See [docs/SETUP-CHECKLIST.md](docs/SETUP-CHECKLIST.md) for the rest.
 
@@ -49,7 +55,7 @@ See [docs/SETUP-CHECKLIST.md](docs/SETUP-CHECKLIST.md) for the rest.
 
 - **n8n ticket workflows are only partly tested.** They import into n8n 3.6.8. The last run of their 40 scenario tests on the final files stopped at 23, and those were not checked. The test scripts were throwaway and are not in the repository. See "What was verified" in [n8n/README.md](n8n/README.md).
 - **n8n reliability workflows** were stopped during their wrap-up. Their own table of what was verified is in [n8n/RELIABILITY.md](n8n/RELIABILITY.md). No reviewer has read the workflow files node by node.
-- **`LiteLLMClient` has never called a real model.** LiteLLM 1.114.2 model strings and pricing are verified in the bundled price table (`deepseek/deepseek-flash`, `deepseek/deepseek-v4-pro`, `gemini/gemini-3.8-flash`, `gemini/gemini-4-hydrogen`), but live calls are not yet verified.
+- **`LiteLLMClient` live status:** Verified live against `gemini/gemini-3.8-flash` and `gemini/gemini-4-hydrogen` (including tool calling, Gemini thought-signature preservation, cost calculation, and `tenacity` retries). DeepSeek and OpenAI live calls are not yet verified.
 - **The eval runner stops after one ticket if the model has no known price**, because it can no longer enforce the spending cap (`evals/runner.py`). The candidate DeepSeek and Gemini models above are all priced in LiteLLM 1.114.2.
 - **A failed model call is a server error, not a handoff** (`agent/domains/shop/pipeline.py`). The contract does not say which is intended.
 - **The GitHub Actions files have never run on GitHub.** The pinned action versions in `.github/workflows/` were not confirmed against the tags.
@@ -77,7 +83,7 @@ Do not open `evals/golden/holdout/` while changing the agent or its prompt. Thos
 
 ## What to do next, in order
 
-1. Once the owner adds an API key: run the smallest real test first, such as one ticket through `uv run python -m agent.cli`, and state the cost.
-2. Run the golden set on the tuning cases with a spending cap, and read every failure.
-3. Import the n8n workflows into the owner's n8n, repeat the scenario tests, and run one ticket end to end into the Sheet.
-4. Then follow [docs/ROADMAP.md](docs/ROADMAP.md): benchmark, dashboard, reliability tests, model comparison, video.
+1. Create your n8n owner account at http://localhost:5678, create your Google Sheet + 5 n8n credentials, then import & publish the 11 workflows (commands in [CLAUDE.md](CLAUDE.md) and [n8n/README.md](n8n/README.md)) and run one ticket end to end into the Sheet.
+2. Decide whether to tighten hostile/injection defenses blindly for `GS-X05` (without reading `evals/golden/holdout/`), or keep the honest 18/20 baseline and run a non-Gemini comparison model (DeepSeek).
+3. Run Phase 4 (`tau-bench` 2.0 retail: `--dry-run`, 2-task smoke test, cost estimate, 50-task run).
+4. Replay demo volume (`demo.replay`), build the Looker Studio dashboard, verify reliability alerts & GitHub Actions, and record the 2-minute demo video.
