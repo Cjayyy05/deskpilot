@@ -1,0 +1,210 @@
+{
+  "id": "dpIntakeEmail001",
+  "name": "DeskPilot - Intake: email",
+  "nodes": [
+    {
+      "parameters": {
+        "mailbox": "INBOX",
+        "postProcessAction": "read",
+        "downloadAttachments": false,
+        "format": "resolved",
+        "options": {
+          "customEmailConfig": "[\"UNSEEN\"]"
+        }
+      },
+      "id": "e50a8c6e-9a0d-5bf5-a263-92d59f8077dc",
+      "name": "New email",
+      "type": "n8n-nodes-base.emailReadImap",
+      "typeVersion": 2.2,
+      "position": [
+        240,
+        300
+      ],
+      "credentials": {
+        "imap": {
+          "id": null,
+          "name": "DeskPilot test mailbox"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "source": "database",
+        "workflowId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "dpSettings000001",
+          "cachedResultName": "DeskPilot - Settings"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "62a0d7e2-ab75-5b98-a761-bfaa72a2576e",
+      "name": "Load settings",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.4,
+      "position": [
+        480,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// One ticket per new email. Skips automatic mail (bounces, out-of-office, our own\n// replies) so DeskPilot never answers a robot or itself.\nconst settings = $input.first().json;\nconst ours = String(settings.REPLY_FROM || '').toLowerCase();\nconst ADDRESS = /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}/;\nconst out = [];\nfor (const item of $('New email').all()) {\n  const e = item.json;\n  const fromRaw =\n    typeof e.from === 'string' ? e.from : e.from?.value?.[0]?.address || e.from?.text || '';\n  const match = String(fromRaw).match(ADDRESS);\n  const from = match ? match[0].toLowerCase() : '';\n  const rawHeaders = e.headers || e.metadata || {};\n  const headers = {};\n  for (const [k, v] of Object.entries(rawHeaders)) headers[String(k).toLowerCase()] = String(v ?? '');\n  const autoSubmitted = (headers['auto-submitted'] || 'no').toLowerCase() !== 'no';\n  const bulk = /^(bulk|junk|list|auto_reply)$/i.test(headers['precedence'] || '');\n  const subject = String(e.subject ?? '').trim();\n  const html = String(e.html ?? e.textHtml ?? '');\n  const text =\n    String(e.text ?? e.textPlain ?? '').trim() ||\n    html.replace(/<style[\\s\\S]*?<\\/style>/gi, '').replace(/<[^>]+>/g, ' ').replace(/\\s+/g, ' ').trim();\n\n  let skip = '';\n  if (!from) skip = 'no sender address';\n  else if (from === ours) skip = 'sent by DeskPilot itself';\n  else if (/^(mailer-daemon|postmaster|no-?reply|do-?not-?reply)@/i.test(from)) skip = 'automatic sender';\n  else if (autoSubmitted || bulk || headers['x-autoreply'] || headers['x-autorespond']) skip = 'automatic reply';\n  else if (!text) skip = 'empty message';\n  if (skip) {\n    console.log(`Skipped an email from \"${from || 'unknown'}\": ${skip}`);\n    continue;\n  }\n  out.push({\n    json: {\n      mode: 'new',\n      source_workflow: $workflow.name,\n      channel: 'email',\n      customer_email: from,\n      customer_ref: from,\n      subject: subject.slice(0, 300),\n      messages: [{ role: 'user', content: text.slice(0, 20000) }],\n      deliver_auto_reply: 'email',\n    },\n  });\n}\nreturn out;\n"
+      },
+      "id": "4b1269ac-0914-5f34-a539-bb07ecafe71c",
+      "name": "Build tickets",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        720,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "batchSize": 1,
+        "options": {}
+      },
+      "id": "081a4b97-2ae8-528f-a9e2-7b6e9a78a56a",
+      "name": "One email at a time",
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        960,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "source": "database",
+        "workflowId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "dpProcessTicket1",
+          "cachedResultName": "DeskPilot - Process ticket"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "7f4243fd-2846-52cc-ab15-8e8881d759f0",
+      "name": "Process ticket",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.4,
+      "position": [
+        1200,
+        400
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "content": "## Intake: email\nWatches the test mailbox. Each new email becomes one ticket with channel `email`, and the reply goes back to the sender.\n\nSkipped on purpose: bounces, out-of-office replies, no-reply senders, and mail from `REPLY_FROM` (DeskPilot itself). This stops reply loops.\n\nUse a test mailbox, never a personal inbox. Credential: **DeskPilot test mailbox** (IMAP).",
+        "height": 240,
+        "width": 600
+      },
+      "id": "7d88731e-16ba-5606-add8-370249ea1f4c",
+      "name": "Note 1",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        220,
+        20
+      ]
+    }
+  ],
+  "connections": {
+    "New email": {
+      "main": [
+        [
+          {
+            "node": "Load settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Load settings": {
+      "main": [
+        [
+          {
+            "node": "Build tickets",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build tickets": {
+      "main": [
+        [
+          {
+            "node": "One email at a time",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "One email at a time": {
+      "main": [
+        [],
+        [
+          {
+            "node": "Process ticket",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Process ticket": {
+      "main": [
+        [
+          {
+            "node": "One email at a time",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "saveManualExecutions": true,
+    "saveDataErrorExecution": "all",
+    "saveDataSuccessExecution": "all",
+    "saveExecutionProgress": true,
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": []
+}

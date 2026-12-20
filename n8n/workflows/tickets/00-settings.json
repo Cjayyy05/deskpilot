@@ -1,0 +1,142 @@
+{
+  "id": "dpSettings000001",
+  "name": "DeskPilot - Settings",
+  "nodes": [
+    {
+      "parameters": {
+        "inputSource": "passthrough"
+      },
+      "id": "24b8e016-fc36-50a0-a7f0-b6dbedff9090",
+      "name": "When called by another workflow",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        240,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "manual",
+        "assignments": {
+          "assignments": [
+            {
+              "id": "6d4c7cd1-f111-510b-ab01-2ddb22fe0d5d",
+              "name": "AGENT_URL",
+              "value": "http://agent:8000",
+              "type": "string"
+            },
+            {
+              "id": "a9a24729-25cf-5a0f-aa8c-953afa4b51d4",
+              "name": "AGENT_TIMEOUT_MS",
+              "value": 120000,
+              "type": "number"
+            },
+            {
+              "id": "18fe618f-e4bd-5f07-a251-f16ddcf87b17",
+              "name": "SHEET_ID",
+              "value": "REPLACE_ME_SHEET_ID",
+              "type": "string"
+            },
+            {
+              "id": "20adefcf-385a-5357-ad07-06a96d82c818",
+              "name": "TICKETS_TAB",
+              "value": "Tickets",
+              "type": "string"
+            },
+            {
+              "id": "ce724f22-4670-56ee-a09c-dde7616a93c0",
+              "name": "REPLY_FROM",
+              "value": "REPLACE_ME_REPLY_FROM",
+              "type": "string"
+            },
+            {
+              "id": "fe629901-996a-580e-ac2d-b2e561e76b34",
+              "name": "SHOP_NAME",
+              "value": "Larkspoke Goods",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": false,
+        "options": {}
+      },
+      "id": "01022017-b6e4-59d0-a55c-551aabff2867",
+      "name": "Settings",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        480,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Stops with a clear message if a setting is still empty or still a placeholder.\nconst s = $input.first().json;\nconst missing = Object.entries(s)\n  .filter(([, v]) => String(v ?? '').trim() === '' || /^REPLACE_ME/.test(String(v).trim()))\n  .map(([k]) => k);\nif (missing.length) {\n  throw new Error(\n    `DeskPilot is not set up yet: fill in ${missing.join(', ')} in the \"Settings\" node of the workflow \"DeskPilot - Settings\", then save it.`\n  );\n}\nreturn [\n  {\n    json: {\n      ...s,\n      AGENT_URL: String(s.AGENT_URL).trim().replace(/\\/+$/, ''),\n      AGENT_TIMEOUT_MS: Number(s.AGENT_TIMEOUT_MS) || 120000,\n      SHEET_ID: String(s.SHEET_ID).trim(),\n      TICKETS_TAB: String(s.TICKETS_TAB).trim(),\n      REPLY_FROM: String(s.REPLY_FROM).trim(),\n    },\n  },\n];\n"
+      },
+      "id": "a74aa675-8a60-5f97-ae92-43196da3b064",
+      "name": "Check settings",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        720,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## DeskPilot settings\nThe other DeskPilot workflows read their settings here, so each value is typed in one place.\n\nOpen **Settings** and fill in:\n- **SHEET_ID**: the long ID in the Sheet's address, between `/d/` and `/edit`\n- **REPLY_FROM**: the address customer replies are sent from (the same mailbox as the SMTP credential)\n\nLeave **AGENT_URL** as `http://agent:8000` when n8n and the agent run from this project's `docker-compose.yml`.\n\nNo secrets here: keys live in n8n credentials.",
+        "height": 250,
+        "width": 560
+      },
+      "id": "a82a4da6-b9b6-5802-a9d8-b02c56f0b7c8",
+      "name": "Note 1",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        220,
+        20
+      ]
+    }
+  ],
+  "connections": {
+    "When called by another workflow": {
+      "main": [
+        [
+          {
+            "node": "Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Settings": {
+      "main": [
+        [
+          {
+            "node": "Check settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "saveManualExecutions": true,
+    "saveDataErrorExecution": "all",
+    "saveDataSuccessExecution": "all",
+    "saveExecutionProgress": true,
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": []
+}

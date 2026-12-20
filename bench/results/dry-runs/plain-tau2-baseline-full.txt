@@ -1,0 +1,11 @@
+# Dry run: plain-tau2-baseline-full
+# Command (Windows PowerShell 5.1, from the bench folder):
+#   $env:PYTHONUTF8 = '1'; uv run --no-sync tau2 run --benchmark text --language en --domain retail --agent llm_agent --agent-llm deepseek/deepseek-flash --save-to baseline-official-dsflash-2026-12-20 --dry-run
+# Started (UTC): 2026-12-19T22:42:50Z   Exit code: 0
+# tau2 2.0.0 at commit 989d3285ae669e49503324bdb9981bf14fccedeb. No API keys were set; a dry run makes no model calls.
+
+text-v1: en × retail; 50 calls, 1 trial(s), 1 worker(s).
+Scope: sample/slice. Output: C:\Users\Teoh Chung Jay\Documents\ChatGPT\Ventamin\bench\.tau2-bench\data\simulations\baseline-official-dsflash-2026-12-20
+language  domain  tasks  trials  calls
+--------  ------  -----  ------  -----
+en        retail     50       1     50

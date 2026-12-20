@@ -1,0 +1,166 @@
+{
+  "id": "dpIntakeWebForm1",
+  "name": "DeskPilot - Intake: web form",
+  "nodes": [
+    {
+      "parameters": {
+        "authentication": "none",
+        "formTitle": "Contact customer support",
+        "formDescription": "Ask about an order, shipping, returns or a product. We reply by email.",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Your email address",
+              "fieldName": "email",
+              "fieldType": "email",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Your name",
+              "fieldName": "name",
+              "fieldType": "text"
+            },
+            {
+              "fieldLabel": "Order number (if your question is about an order)",
+              "fieldName": "order_number",
+              "fieldType": "text"
+            },
+            {
+              "fieldLabel": "Subject",
+              "fieldName": "subject",
+              "fieldType": "text",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Your message",
+              "fieldName": "message",
+              "fieldType": "textarea",
+              "requiredField": true
+            }
+          ]
+        },
+        "responseMode": "onReceived",
+        "options": {
+          "path": "deskpilot-contact",
+          "appendAttribution": false,
+          "buttonLabel": "Send",
+          "ignoreBots": true,
+          "respondWithOptions": {
+            "values": {
+              "respondWith": "text",
+              "formSubmittedText": "Thank you. Your message has reached our support team, and we will reply by email."
+            }
+          }
+        }
+      },
+      "id": "7603f7eb-f074-5faf-a2c5-29438f1c8ce6",
+      "name": "Contact form",
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.8,
+      "position": [
+        240,
+        300
+      ],
+      "webhookId": "5e846e8a-ef88-5271-a6f5-ef7af6115930"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Turns the form answers into the ticket Process ticket expects.\nconst f = $input.first().json;\nconst pick = (...keys) => {\n  for (const k of keys) {\n    if (f[k] != null && String(f[k]).trim() !== '') return String(f[k]).trim();\n  }\n  return '';\n};\nconst email = pick('email', 'Your email address').toLowerCase();\nconst name = pick('name', 'Your name');\nconst order = pick('order_number', 'Order number (if your question is about an order)');\nconst subject = pick('subject', 'Subject');\nconst message = pick('message', 'Your message');\nif (!message) throw new Error('The form was submitted without a message.');\nconst lines = [];\nif (name) lines.push(`Name: ${name}`);\nif (order) lines.push(`Order number: ${order}`);\nconst content = (lines.length ? lines.join('\\n') + '\\n\\n' : '') + message.slice(0, 20000);\nreturn [\n  {\n    json: {\n      mode: 'new',\n      source_workflow: $workflow.name,\n      channel: 'web_form',\n      customer_email: email,\n      customer_ref: email,\n      subject: subject.slice(0, 300),\n      messages: [{ role: 'user', content }],\n      deliver_auto_reply: 'email',\n    },\n  },\n];\n"
+      },
+      "id": "17c0eaa8-5ced-584b-ac93-802581b5da20",
+      "name": "Build ticket",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        480,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "source": "database",
+        "workflowId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "dpProcessTicket1",
+          "cachedResultName": "DeskPilot - Process ticket"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "71581adf-d6c6-5e04-a136-0a57f58c811d",
+      "name": "Process ticket",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.4,
+      "position": [
+        720,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Intake: web form\nA public contact form. Each submission becomes one ticket with channel `web_form`, and the reply goes to the email address on the form.\n\nThe customer sees a thank-you message at once. The agent works after that.\n\nForm address once published: `<your n8n address>/form/deskpilot-contact`.",
+        "height": 230,
+        "width": 560
+      },
+      "id": "861df9af-1ce2-54ee-acdf-c9185788d492",
+      "name": "Note 1",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        220,
+        20
+      ]
+    }
+  ],
+  "connections": {
+    "Contact form": {
+      "main": [
+        [
+          {
+            "node": "Build ticket",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build ticket": {
+      "main": [
+        [
+          {
+            "node": "Process ticket",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "saveManualExecutions": true,
+    "saveDataErrorExecution": "all",
+    "saveDataSuccessExecution": "all",
+    "saveExecutionProgress": true,
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": []
+}

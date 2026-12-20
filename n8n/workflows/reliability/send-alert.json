@@ -1,0 +1,324 @@
+{
+  "id": "dpRelSendAlert01",
+  "name": "DeskPilot - Send alert",
+  "active": false,
+  "nodes": [
+    {
+      "name": "When called by another workflow",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        0,
+        300
+      ],
+      "parameters": {
+        "inputSource": "workflowInputs",
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "title",
+              "type": "string"
+            },
+            {
+              "name": "message",
+              "type": "string"
+            },
+            {
+              "name": "severity",
+              "type": "string"
+            },
+            {
+              "name": "source",
+              "type": "string"
+            },
+            {
+              "name": "link",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "id": "cf17edb9-816c-4640-ac19-c7c7a7935ca2"
+    },
+    {
+      "name": "Settings",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        220,
+        300
+      ],
+      "parameters": {
+        "mode": "manual",
+        "assignments": {
+          "assignments": [
+            {
+              "id": "7859d997-ec68-425e-ad4a-c0b5887331f1",
+              "name": "ALERT_CHANNEL",
+              "value": "REPLACE_ME_ALERT_CHANNEL",
+              "type": "string"
+            },
+            {
+              "id": "5a1c47fa-b401-49f1-a93b-6ee004a2d76c",
+              "name": "TELEGRAM_CHAT_ID",
+              "value": "REPLACE_ME_TELEGRAM_CHAT_ID",
+              "type": "string"
+            },
+            {
+              "id": "90ef6bb3-8189-4fe7-ae1a-f9344f22c065",
+              "name": "SLACK_CHANNEL",
+              "value": "REPLACE_ME_SLACK_CHANNEL",
+              "type": "string"
+            },
+            {
+              "id": "e022efbc-a090-4e20-a654-09da3c72f370",
+              "name": "ALERT_EMAIL_TO",
+              "value": "REPLACE_ME_ALERT_EMAIL_TO",
+              "type": "string"
+            },
+            {
+              "id": "6a6eccce-99fe-409d-a360-594ecc08b45e",
+              "name": "ALERT_EMAIL_FROM",
+              "value": "REPLACE_ME_ALERT_EMAIL_FROM",
+              "type": "string"
+            },
+            {
+              "id": "c3c5fbf0-c828-4f6a-a100-d84c0a40ae0d",
+              "name": "MESSAGE_PREFIX",
+              "value": "DeskPilot",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": false,
+        "options": {}
+      },
+      "id": "a6d068ac-139e-4f8f-a91c-93366e9f28d9"
+    },
+    {
+      "name": "Format alert",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        440,
+        300
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Send alert: shape the message once, for whichever channel is chosen in Settings.\n// Output field \"route\" picks the Switch output:\n//   0 telegram, 1 slack, 2 email, 3 log (keep it in this run's execution only), 4 not set up.\n\nconst S = $('Settings').first().json;\nconst isSet = (v) => v !== undefined && v !== null && String(v).trim() !== '' && !String(v).startsWith('REPLACE_ME_');\nconst channel = String(S.ALERT_CHANNEL || '').trim().toLowerCase();\nconst routes = { telegram: 0, slack: 1, email: 2, log: 3 };\nconst needs = { telegram: ['TELEGRAM_CHAT_ID'], slack: ['SLACK_CHANNEL'], email: ['ALERT_EMAIL_TO', 'ALERT_EMAIL_FROM'], log: [] };\nconst marks = { critical: '🔴', warning: '🟠', resolved: '🟢', info: '🔵', report: '📊' };\nconst esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');\n\nlet route = routes[channel];\nlet problem = '';\nif (route === undefined) {\n  route = 4;\n  problem = `ALERT_CHANNEL is \"${S.ALERT_CHANNEL}\". Set it to telegram, slack, email or log in the Send alert Settings.`;\n} else {\n  const missing = needs[channel].filter((k) => !isSet(S[k]));\n  if (missing.length) { route = 4; problem = `ALERT_CHANNEL is ${channel}, but ${missing.join(' and ')} is still a placeholder.`; }\n}\n\nconst prefix = isSet(S.MESSAGE_PREFIX) ? `${S.MESSAGE_PREFIX} ` : '';\nreturn $('When called by another workflow').all().map((item) => {\n  const a = item.json;\n  const severity = String(a.severity || 'info').toLowerCase();\n  const title = `${marks[severity] || '•'} ${prefix}${a.title || 'Alert'}`.trim();\n  const body = String(a.message || '').slice(0, 3500);\n  const footer = [a.source ? `From: ${a.source}` : '', a.link ? `Open: ${a.link}` : ''].filter(Boolean).join('\\n');\n  const text = [title, '', body, footer ? `\\n${footer}` : ''].join('\\n').trim();\n  return {\n    json: {\n      route,\n      channel,\n      problem,\n      severity,\n      subject: title.slice(0, 180),\n      text,\n      // Telegram's HTML mode rejects stray < and >, which error messages often contain.\n      html: `<b>${esc(title)}</b>\\n\\n${esc(body)}${footer ? `\\n\\n${esc(footer)}` : ''}`,\n      chatId: String(S.TELEGRAM_CHAT_ID || ''),\n      slackChannel: String(S.SLACK_CHANNEL || ''),\n      emailTo: String(S.ALERT_EMAIL_TO || ''),\n      emailFrom: String(S.ALERT_EMAIL_FROM || ''),\n      sentAt: new Date().toISOString(),\n    },\n  };\n});\n"
+      },
+      "id": "037b4057-131d-48f3-a545-f19ba50d24c0"
+    },
+    {
+      "name": "Pick channel",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        660,
+        300
+      ],
+      "parameters": {
+        "mode": "expression",
+        "numberOutputs": 5,
+        "output": "={{ $json.route }}"
+      },
+      "id": "2c1f7eea-8aa0-48a6-a4b9-d554ab7cfa61"
+    },
+    {
+      "name": "Telegram",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        920,
+        0
+      ],
+      "parameters": {
+        "resource": "message",
+        "operation": "sendMessage",
+        "chatId": "={{ $json.chatId }}",
+        "text": "={{ $json.html }}",
+        "additionalFields": {
+          "appendAttribution": false,
+          "parse_mode": "HTML",
+          "disable_web_page_preview": true
+        }
+      },
+      "id": "b56a2c7b-e64b-461c-a845-03344eeb43de"
+    },
+    {
+      "name": "Slack",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.3,
+      "position": [
+        920,
+        160
+      ],
+      "parameters": {
+        "authentication": "accessToken",
+        "resource": "message",
+        "operation": "post",
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "={{ $json.slackChannel }}",
+          "mode": "name"
+        },
+        "messageType": "text",
+        "text": "={{ $json.text }}",
+        "otherOptions": {
+          "includeLinkToWorkflow": false
+        }
+      },
+      "id": "32ea1261-aa9a-4640-af74-ea4858ce7621"
+    },
+    {
+      "name": "Email",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        920,
+        320
+      ],
+      "parameters": {
+        "resource": "email",
+        "operation": "send",
+        "fromEmail": "={{ $json.emailFrom }}",
+        "toEmail": "={{ $json.emailTo }}",
+        "subject": "={{ $json.subject }}",
+        "emailFormat": "text",
+        "text": "={{ $json.text }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "f82e0902-66c3-438d-a7a8-3a7b0c318e3c"
+    },
+    {
+      "name": "Log only (nothing sent)",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        920,
+        480
+      ],
+      "parameters": {},
+      "id": "fda8b0b7-5bad-4f83-a666-43265486e01a"
+    },
+    {
+      "name": "Alert channel not set up",
+      "type": "n8n-nodes-base.stopAndError",
+      "typeVersion": 1,
+      "position": [
+        920,
+        640
+      ],
+      "parameters": {
+        "errorType": "errorMessage",
+        "errorMessage": "={{ \"Alert could not be sent: \" + $json.problem + \" The alert was: \" + $json.subject }}"
+      },
+      "id": "4cbfa75c-b195-4634-af18-aaeae6cbc284"
+    },
+    {
+      "name": "About this workflow",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -40,
+        -120
+      ],
+      "parameters": {
+        "content": "## Send alert\nEvery other DeskPilot workflow sends its alerts through here, so the channel is chosen in one place.\n\n1. Open **Settings** and set `ALERT_CHANNEL` to `telegram`, `slack`, `email` or `log`.\n2. Fill in the matching `REPLACE_ME_...` values.\n3. Give that channel's node a credential. **Disable the two channel nodes you do not use** (right-click > Deactivate), or n8n will not let you publish.\n4. Publish. Other workflows can only call a **published** Send alert.\n\nIf the channel is not set up, this workflow stops with an error on purpose, so a missing alert is never silent.",
+        "width": 560,
+        "height": 380,
+        "color": 7
+      },
+      "id": "14f32544-dc2e-42d8-adb9-f4ff9684e13b"
+    }
+  ],
+  "connections": {
+    "When called by another workflow": {
+      "main": [
+        [
+          {
+            "node": "Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Settings": {
+      "main": [
+        [
+          {
+            "node": "Format alert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format alert": {
+      "main": [
+        [
+          {
+            "node": "Pick channel",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pick channel": {
+      "main": [
+        [
+          {
+            "node": "Telegram",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Slack",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Email",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Log only (nothing sent)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Alert channel not set up",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "errorWorkflow": "dpRelErrHandler1",
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "pinData": {},
+  "meta": {
+    "deskpilot": "reliability",
+    "builtFor": "n8n 3.6.8"
+  },
+  "tags": []
+}

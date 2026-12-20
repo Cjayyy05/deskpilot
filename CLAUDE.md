@@ -44,9 +44,21 @@ Run these from the project folder. Add each new one here when it is created: the
 | Lint | `uv run ruff check .` |
 | Check formatting | `uv run ruff format --check .` (drop `--check` to fix) |
 | Rebuild the shop database from scratch | `uv run python -m agent.domains.shop.build_db` (writes `agent/domains/shop/data/shop.sqlite`, prints content and file SHA-256) |
-| Start n8n | `docker compose up -d`, then open http://localhost:5678 |
+| Try the agent offline with a scripted fake model | `uv run python -m agent.cli --demo` |
+| Check every golden case against a fresh shop database | `uv run python -m evals validate` |
+| Run the golden set against the perfect fake agent (free) | `uv run python -m evals run --agent oracle` |
+| Run the golden set against the real agent (costs money: ask the owner first) | `uv run python -m evals run --agent pipeline --model provider/model-id` (needs `DESKPILOT_SPEND_CAP_USD`; add `--dry-run` to call nothing) |
+| Make the 400 demo tickets | `uv run python -m demo.generate` |
+| See what a demo replay would send, sending nothing | `uv run python -m demo.replay --dry-run` |
+| Test the Sheet scripts | `node --test "apps-script/test/*.test.js"` |
+| Test the reliability workflows' logic | `node n8n/workflows/reliability/tests/check-code-nodes.js` |
+| Test the benchmark adapter (slow, about 4 minutes) | from `bench/`: `uv run --no-sync pytest` |
+| Start n8n and the agent service | `docker compose up -d --build`, then open http://localhost:5678 |
 | Stop n8n, keep its data | `docker compose down` |
 | n8n logs | `docker compose logs -f n8n` |
+| Import the ticket workflows into n8n | `docker compose cp n8n/workflows/tickets n8n:/tmp/tickets`, then `docker compose exec -u node n8n n8n import:workflow --separate --input=/tmp/tickets` |
+| Import the reliability workflows into n8n | `docker compose cp n8n/workflows/reliability n8n:/tmp/reliability`, then `docker compose exec -u node n8n n8n import:workflow --separate --input=/tmp/reliability` |
+| Export all workflows from n8n | `docker compose exec -u node n8n n8n export:workflow --all --separate --pretty --output=/tmp/export`, then `docker compose cp n8n:/tmp/export ./n8n-export` |
 
 Docker Desktop must be running before `docker compose`. n8n keeps its data in the Docker volume `deskpilot_n8n_data`. `docker compose down -v` deletes that volume and every workflow and credential in it, so do not use `-v` unless you mean it.
 

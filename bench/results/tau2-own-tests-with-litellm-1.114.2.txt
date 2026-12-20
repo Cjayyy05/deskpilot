@@ -1,0 +1,31 @@
+# tau2 2.0.0's own offline tests, run in the bench environment (LiteLLM 1.114.2 instead of tau2's pinned <1.82.7)
+# Command (Git Bash, from bench/.tau2-bench, with every *_API_KEY variable unset):
+#   PYTHONUTF8=1 ../.venv/Scripts/python.exe -m pytest -q -p no:cacheprovider -m "not live_api and not slow and not full_duplex_integration" tests/test_llm_utils.py tests/test_llm_utils_cost.py tests/test_llm_utils_reasoning.py tests/test_agent.py tests/test_orchestrator.py tests/test_evaluator tests/test_user.py
+# Started: 2026-12-19T22:29:33Z. tau2 commit 989d3285ae669e49503324bdb9981bf14fccedeb.
+
+........................................................................ [ 66%]
+....................................                                     [100%]
+============================== warnings summary ===============================
+..\.venv\Lib\site-packages\_pytest\config\__init__.py:1636
+  C:\Users\Teoh Chung Jay\Documents\ChatGPT\Ventamin\bench\.venv\Lib\site-packages\_pytest\config\__init__.py:1636: PytestConfigWarning: Unknown config option: asyncio_default_fixture_loop_scope
+  
+    self._warn_or_fail_if_strict(f"Unknown config option: {key}\n")
+
+tests/test_llm_utils_cost.py::test_gpt_5_5_standard_cost[0-0.008-gpt-5.5]
+  C:\Users\Teoh Chung Jay\Documents\ChatGPT\Ventamin\bench\.venv\Lib\site-packages\pydantic\_internal\_generate_schema.py:1574: UserWarning: Item 'index' on TypedDict class 'ChatCompletionThinkingBlock' is using the `ReadOnly` qualifier. Pydantic will not protect items from any mutation on dictionary instances.
+    warnings.warn(
+
+tests/test_llm_utils_cost.py::test_gpt_5_5_standard_cost[0-0.008-gpt-5.5]
+  C:\Users\Teoh Chung Jay\Documents\ChatGPT\Ventamin\bench\.venv\Lib\site-packages\pydantic\_internal\_generate_schema.py:1574: UserWarning: Item 'index' on TypedDict class 'ChatCompletionRedactedThinkingBlock' is using the `ReadOnly` qualifier. Pydantic will not protect items from any mutation on dictionary instances.
+    warnings.warn(
+
+tests/test_llm_utils_cost.py::test_gpt_5_5_standard_cost[0-0.008-gpt-5.5]
+  C:\Users\Teoh Chung Jay\Documents\ChatGPT\Ventamin\bench\.venv\Lib\site-packages\pydantic\_internal\_generate_schema.py:1574: UserWarning: Item 'summary' on TypedDict class 'ChatCompletionReasoningItem' is using the `ReadOnly` qualifier. Pydantic will not protect items from any mutation on dictionary instances.
+    warnings.warn(
+
+tests/test_evaluator/test_hallucination_review_recovery.py::test_review_failure_passes_scored_simulation_with_explicit_flag
+  C:\Users\Teoh Chung Jay\Documents\ChatGPT\Ventamin\bench\.tau2-bench\src\tau2\runner\batch.py:111: DeprecationWarning: There is no current event loop
+    old_loop = asyncio.get_event_loop_policy().get_event_loop()
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+108 passed, 9 deselected, 5 warnings in 8.10s

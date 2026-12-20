@@ -1,0 +1,11 @@
+{
+  "name": "deskpilot-apps-script",
+  "private": true,
+  "description": "Google Sheet scripts for DeskPilot. No dependencies: tests use Node's built-in runner.",
+  "type": "commonjs",
+  "scripts": {
+    "test": "node --test \"test/*.test.js\"",
+    "build": "node build.js",
+    "demo-clean": "node tools/demo-clean.js"
+  }
+}

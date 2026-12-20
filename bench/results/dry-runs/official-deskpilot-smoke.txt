@@ -1,0 +1,11 @@
+# Dry run: official-deskpilot-smoke
+# Command (Windows PowerShell 5.1, from the bench folder):
+#   uv run --no-sync python run_tau2.py run --benchmark text --language en --domain retail --agent deskpilot --agent-llm deepseek/deepseek-flash --num-tasks 2 --save-to deskpilot-official-dsflash-smoke-2026-12-20 --dry-run
+# Started (UTC): 2026-12-19T22:35:17Z   Exit code: 0
+# tau2 2.0.0 at commit 989d3285ae669e49503324bdb9981bf14fccedeb. No API keys were set; a dry run makes no model calls.
+
+text-v1: en × retail; 2 calls, 1 trial(s), 1 worker(s).
+Scope: sample/slice. Output: C:\Users\Teoh Chung Jay\Documents\ChatGPT\Ventamin\bench\.tau2-bench\data\simulations\deskpilot-official-dsflash-smoke-2026-12-20
+language  domain  tasks  trials  calls
+--------  ------  -----  ------  -----
+en        retail      2       1      2

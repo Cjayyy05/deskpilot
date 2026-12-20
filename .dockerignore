@@ -1,0 +1,16 @@
+# Allowlist: send only what the image needs to the Docker build.
+# Everything else (.env, .venv, .git, tests, docs, bench, local databases) stays out.
+*
+
+!pyproject.toml
+!uv.lock
+!.python-version
+!agent/
+
+# Never copy local build output or a locally built database into the image.
+# The image builds its own shop.sqlite (see the Dockerfile).
+**/__pycache__
+**/*.pyc
+**/*.sqlite
+**/*.sqlite3
+**/*.sqlite-journal

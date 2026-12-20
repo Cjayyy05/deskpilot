@@ -1,0 +1,56 @@
+[project]
+name = "deskpilot-bench"
+version = "0.1.0"
+description = "Runs the DeskPilot agent core on the tau-bench retail benchmark"
+requires-python = ">=3.13,<3.14"
+dependencies = [
+    "deskpilot",
+    "tau2",
+    # tau2 2.0.0 imports the `audioop` module, which Python 3.13 removed. Its own
+    # checkout pins Python 3.12, so it never hits this. audioop-lts is the
+    # drop-in backport. Without it, `import tau2.registry` fails on 3.13.
+    "audioop-lts>=0.2.1; python_version >= '3.13'",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+    "ruff>=0.17.8",
+]
+
+[tool.uv]
+# bench/ is a set of scripts, not an installable package.
+package = false
+# tau2 2.0.0 asks for litellm>=1.80.15,<1.82.7. The root project asks for
+# litellm>=1.114.2. Both run in one process here, so one version must win.
+# The agent core is built and tested against the root's version, so it wins.
+# See README.md, "Known differences from a plain tau2 install".
+override-dependencies = ["litellm>=1.114.2"]
+
+[tool.uv.sources]
+# The root project has no [build-system], so it cannot be installed as a package.
+# package = false installs its dependencies; run_tau2.py and pytest put the repo
+# root on sys.path so `import agent` works. See README.md.
+deskpilot = { path = "..", package = false }
+tau2 = { path = ".tau2-bench", editable = true }
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+# ".." is the repo root, so `import agent` works (the root project is not installed).
+pythonpath = [".", ".."]
+addopts = "-ra"
+markers = [
+    "slow: starts tau2 in a fresh Python process (about a minute each on Windows); skip with -m 'not slow'",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py313"
+extend-exclude = [".tau2-bench"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP"]
+
+[tool.ruff.lint.isort]
+# `agent` is the DeskPilot package in the repo root, not a third-party library.
+known-first-party = ["agent", "tau2_adapter", "run_tau2"]

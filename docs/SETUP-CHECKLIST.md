@@ -39,7 +39,7 @@ You can skip this and use the budget configuration, but then the score cannot be
 
 | Item | Why | Cost |
 | --- | --- | --- |
-| A test mailbox | The email channel. Do not use your personal inbox | Free |
+| A test mailbox | The email channel. Needs **both SMTP and IMAP** access (SMTP to send replies, IMAP to read incoming mail). Do not use your personal inbox | Free |
 
 ## Needed from Phase 8
 

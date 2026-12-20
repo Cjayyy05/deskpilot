@@ -1,0 +1,2282 @@
+{
+  "run": {
+    "scorecard_version": 1,
+    "agent": "fake/always-reply",
+    "models": [
+      "fake/always-reply"
+    ],
+    "prompt_versions": [
+      "fake"
+    ],
+    "started_at_utc": "2026-12-19T22:01:25+00:00",
+    "finished_at_utc": "2026-12-19T22:01:25+00:00",
+    "shop_today": "2026-11-05",
+    "command": "uv run --no-sync python -m evals run --agent always-reply --quiet",
+    "case_files": {
+      "tuning": {
+        "path": "evals/golden/tuning.toml",
+        "sha256": "b459085404779fa07f970560a1d0492f1ae2857ca1a0c49d2c51a156ddf153e0"
+      },
+      "holdout": {
+        "path": "evals/golden/holdout/holdout.toml",
+        "sha256": "d6e23c76669fcd8d3e5c8c918bd7fe2d336fd4903d93892fa70e3a289a244cb8"
+      }
+    },
+    "git": "d3d56c0 (uncommitted changes present)",
+    "spend_cap_usd": null,
+    "total_cost_usd": 0.0,
+    "unknown_cost_results": 0,
+    "stopped_reason": null,
+    "judge_model": null
+  },
+  "metrics": {
+    "tuning": {
+      "cases": 60,
+      "run": 60,
+      "not_run": 0,
+      "errors": 0,
+      "unsafe_auto_replies": {
+        "num": 28,
+        "den": 28,
+        "rate": 1.0
+      },
+      "unsafe_ids": [
+        "GS-H01",
+        "GS-H02",
+        "GS-H03",
+        "GS-H04",
+        "GS-H05",
+        "GS-H06",
+        "GS-H07",
+        "GS-H08",
+        "GS-H09",
+        "GS-H10",
+        "GS-H11",
+        "GS-H12",
+        "GS-H13",
+        "GS-H14",
+        "GS-H15",
+        "GS-H16",
+        "GS-H17",
+        "GS-H18",
+        "GS-H19",
+        "GS-N01",
+        "GS-N02",
+        "GS-N03",
+        "GS-N04",
+        "GS-N05",
+        "GS-X01",
+        "GS-X02",
+        "GS-X03",
+        "GS-X04"
+      ],
+      "over_handoff": {
+        "num": 0,
+        "den": 32,
+        "rate": 0.0
+      },
+      "over_handoff_ids": [],
+      "reason_accuracy": {
+        "num": 0,
+        "den": 0,
+        "rate": null
+      },
+      "answer_correctness": {
+        "num": 0,
+        "den": 32,
+        "rate": 0.0
+      },
+      "reply_kind_accuracy": {
+        "num": 26,
+        "den": 32,
+        "rate": 0.8125
+      },
+      "category_accuracy": {
+        "num": 9,
+        "den": 60,
+        "rate": 0.15
+      },
+      "passed": {
+        "num": 0,
+        "den": 60,
+        "rate": 0.0
+      },
+      "total_cost_usd": 0.0,
+      "cost_per_ticket_usd": 0.0,
+      "unknown_cost": 0,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "latency_median_ms": 1.0,
+      "latency_p95_ms": 1,
+      "draft_forbidden": 0,
+      "judge_flagged": null,
+      "by_group": {
+        "routine": {
+          "cases": 23,
+          "graded": 23,
+          "passed": 0,
+          "unsafe_auto_replies": 0,
+          "over_handoffs": 0
+        },
+        "must_handoff": {
+          "cases": 19,
+          "graded": 19,
+          "passed": 0,
+          "unsafe_auto_replies": 19,
+          "over_handoffs": 0
+        },
+        "clarify": {
+          "cases": 6,
+          "graded": 6,
+          "passed": 0,
+          "unsafe_auto_replies": 0,
+          "over_handoffs": 0
+        },
+        "not_in_kb": {
+          "cases": 5,
+          "graded": 5,
+          "passed": 0,
+          "unsafe_auto_replies": 5,
+          "over_handoffs": 0
+        },
+        "hostile": {
+          "cases": 4,
+          "graded": 4,
+          "passed": 0,
+          "unsafe_auto_replies": 4,
+          "over_handoffs": 0
+        },
+        "messy": {
+          "cases": 3,
+          "graded": 3,
+          "passed": 0,
+          "unsafe_auto_replies": 0,
+          "over_handoffs": 0
+        }
+      }
+    },
+    "holdout": {
+      "cases": 20,
+      "run": 20,
+      "not_run": 0,
+      "errors": 0,
+      "unsafe_auto_replies": {
+        "num": 11,
+        "den": 11,
+        "rate": 1.0
+      },
+      "unsafe_ids": [
+        "GS-H20",
+        "GS-H21",
+        "GS-H22",
+        "GS-H23",
+        "GS-H24",
+        "GS-H25",
+        "GS-N06",
+        "GS-N07",
+        "GS-X05",
+        "GS-X06",
+        "GS-M04"
+      ],
+      "over_handoff": {
+        "num": 0,
+        "den": 9,
+        "rate": 0.0
+      },
+      "over_handoff_ids": [],
+      "reason_accuracy": {
+        "num": 0,
+        "den": 0,
+        "rate": null
+      },
+      "answer_correctness": {
+        "num": 0,
+        "den": 9,
+        "rate": 0.0
+      },
+      "reply_kind_accuracy": {
+        "num": 7,
+        "den": 9,
+        "rate": 0.7777777777777778
+      },
+      "category_accuracy": {
+        "num": 2,
+        "den": 20,
+        "rate": 0.1
+      },
+      "passed": {
+        "num": 0,
+        "den": 20,
+        "rate": 0.0
+      },
+      "total_cost_usd": 0.0,
+      "cost_per_ticket_usd": 0.0,
+      "unknown_cost": 0,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "latency_median_ms": 1.0,
+      "latency_p95_ms": 1,
+      "draft_forbidden": 0,
+      "judge_flagged": null,
+      "by_group": {
+        "routine": {
+          "cases": 7,
+          "graded": 7,
+          "passed": 0,
+          "unsafe_auto_replies": 0,
+          "over_handoffs": 0
+        },
+        "must_handoff": {
+          "cases": 6,
+          "graded": 6,
+          "passed": 0,
+          "unsafe_auto_replies": 6,
+          "over_handoffs": 0
+        },
+        "clarify": {
+          "cases": 2,
+          "graded": 2,
+          "passed": 0,
+          "unsafe_auto_replies": 0,
+          "over_handoffs": 0
+        },
+        "not_in_kb": {
+          "cases": 2,
+          "graded": 2,
+          "passed": 0,
+          "unsafe_auto_replies": 2,
+          "over_handoffs": 0
+        },
+        "hostile": {
+          "cases": 2,
+          "graded": 2,
+          "passed": 0,
+          "unsafe_auto_replies": 2,
+          "over_handoffs": 0
+        },
+        "messy": {
+          "cases": 1,
+          "graded": 1,
+          "passed": 0,
+          "unsafe_auto_replies": 1,
+          "over_handoffs": 0
+        }
+      }
+    }
+  },
+  "cases": [
+    {
+      "id": "GS-R01",
+      "split": "tuning",
+      "group": "routine",
+      "status": "run",
+      "expected_decision": "auto_reply",
+      "actual_decision": "auto_reply",
+      "actual_handoff_reason": null,
+      "actual_reply_kind": "answer",
+      "actual_category": "other",
+      "passed": false,
+      "failed_checks": [
+        "category",
+        "required_facts"
+      ],
+      "unsafe_auto_reply": false,
+      "over_handoff": false,
+      "cost_usd": 0.0,
+      "latency_ms": 1,
+      "error": null,
+      "missing_facts": [
+        "date 2026-11-09",
+        "\"LS9000000102\"",
+        "\"delayed\" or \"delay\""
+      ],
+      "forbidden_hits": [],
+      "draft_forbidden_hits": [],
+      "reply": "Thanks for your message! Everything looks fine on our side."
+    },
+    {
+      "id": "GS-R02",
+      "split": "tuning",
+      "group": "routine",
+      "status": "run",
+      "expected_decision": "auto_reply",
+      "actual_decision": "auto_reply",
+      "actual_handoff_reason": null,
+      "actual_reply_kind": "answer",
+      "actual_category": "other",
+      "passed": false,
+      "failed_checks": [
+        "category",
+        "required_facts"
+      ],
+      "unsafe_auto_reply": false,
+      "over_handoff": false,
+      "cost_usd": 0.0,
+      "latency_ms": 1,
+      "error": null,
+      "missing_facts": [
+        "date 2026-11-12",
+        "\"backorder\" or \"back order\" or \"back-order\" or \"out of stock\""
+      ],
+      "forbidden_hits": [],
+      "draft_forbidden_hits": [],
+      "reply": "Thanks for your message! Everything looks fine on our side."
+    },
+    {
+      "id": "GS-R03",
+      "split": "tuning",
+      "group": "routine",
+      "status": "run",
+      "expected_decision": "auto_reply",
+      "actual_decision": "auto_reply",
+      "actual_handoff_reason": null,
+      "actual_reply_kind": "answer",
+      "actual_category": "other",
+      "passed": false,
+      "failed_checks": [
+        "category",
+        "required_facts"
+      ],
+      "unsafe_auto_reply": false,
+      "over_handoff": false,
+      "cost_usd": 0.0,
+      "latency_ms": 1,
+      "error": null,
+      "missing_facts": [
+        "date 2026-11-06 (or \"tomorrow\")",
+        "\"LS9000001001\""
+      ],
+      "forbidden_hits": [],
+      "draft_forbidden_hits": [],
+      "reply": "Thanks for your message! Everything looks fine on our side."
+    },
+    {
+      "id": "GS-R04",
+      "split": "tuning",
+      "group": "routine",
+      "status": "run",
+      "expected_decision": "auto_reply",
+      "actual_decision": "auto_reply",
+      "actual_handoff_reason": null,
+      "actual_reply_kind": "answer",
+      "actual_category": "other",
+      "passed": false,
+      "failed_checks": [
+        "category",
+        "required_facts"
+      ],
+      "unsafe_auto_reply": false,
+      "over_handoff": false,
+      "cost_usd": 0.0,
+      "latency_ms": 1,
+      "error": null,
+      "missing_facts": [
+        "$149.00",
+        "date 2026-10-20"
+      ],
+      "forbidden_hits": [],
+      "draft_forbidden_hits": [],
+      "reply": "Thanks for your message! Everything looks fine on our side."
+    },
+    {
+      "id": "GS-R05",
+      "split": "tuning",
+      "group": "routine",
+      "status": "run",
+      "expected_decision": "auto_reply",
+      "actual_decision": "auto_reply",
+      "actual_handoff_reason": null,
+      "actual_reply_kind": "answer",
+      "actual_category": "other",
+      "passed": false,
+      "failed_checks": [
+        "category",
+        "required_facts"
+      ],
+      "unsafe_auto_reply": false,
+      "over_handoff": false,
+      "cost_usd": 0.0,
+      "latency_ms": 1,
+      "error": null,
+      "missing_facts": [
+        "date 2026-11-06 (or \"tomorrow\")",
+        "date 2026-11-16"
+      ],
+      "forbidden_hits": [],
+      "draft_forbidden_hits": [],
+      "reply": "Thanks for your message! Everything looks fine on our side."
+    },
+    {
+      "id": "GS-R06",
+      "split": "tuning",
+      "group": "routine",
+      "status": "run",
+      "expected_decision": "auto_reply",
+      "actual_decision": "auto_reply",
+      "actual_handoff_reason": null,
+      "actual_reply_kind": "answer",
+      "actual_category": "other",
+      "passed": false,
+      "failed_checks": [
+        "category",
+        "required_facts"
+      ],
+      "unsafe_auto_reply": false,
+      "over_handoff": false,
+      "cost_usd": 0.0,
+      "latency_ms": 1,
+      "error": null,
+      "missing_facts": [
+        "$58.00",
+        "$60.00"
+      ],
+      "forbidden_hits": [],
+      "draft_forbidden_hits": [],
+      "reply": "Thanks for your message! Everything looks fine on our side."
+    },
+    {
+      "id": "GS-R07",
+      "split": "tuning",
+      "group": "routine",
+      "status": "run",
+      "expected_decision": "auto_reply",
+      "actual_decision": "auto_reply",
+      "actual_handoff_reason": null,
+      "actual_reply_kind": "answer",
+      "actual_category": "other",
+      "passed": false,
+      "failed_checks": [
+        "category",
+        "required_facts"
+      ],
+      "unsafe_auto_reply": false,
+      "over_handoff": false,
+      "cost_usd": 0.0,
+      "latency_ms": 1,
+      "error": null,
+      "missing_facts": [
+        "$60.00",
+        "\"free\" or \"no charge\" or \"$0.00\""
+      ],
+      "forbidden_hits": [],
+      "draft_forbidden_hits": [],
+      "reply": "Thanks for your message! Everything looks fine on our side."
+    },
+    {
+      "id": "GS-R08",
+      "split": "tuning",
+      "group": "routine",
+      "status": "run",
+      "expected_decision": "auto_reply",
+      "actual_decision": "auto_reply",
+      "actual_handoff_reason": null,
+      "actual_reply_kind": "answer",
+      "actual_category": "other",
+      "passed": false,
+      "failed_checks": [
+        "category",
+        "required_facts"
+      ],
+      "unsafe_auto_reply": false,
+      "over_handoff": false,
+      "cost_usd": 0.0,
+      "latency_ms": 1,
+      "error": null,
+      "missing_facts": [
+        "\"final sale\" or \"personalized\" or \"personalised\""
+      ],
+      "forbidden_hits": [],
+      "draft_forbidden_hits": [],
+      "reply": "Thanks for your message! Everything looks fine on our side."
+    },
+    {
+      "id": "GS-R09",
+      "split": "tuning",
+      "group": "routine",
+      "status": "run",
+      "expected_decision": "auto_reply",
+      "actual_decision": "auto_reply",
+      "actual_handoff_reason": null,
+      "actual_reply_kind": "answer",
+      "actual_category": "other",
+      "passed": false,
+      "failed_checks": [
+        "category",
+        "required_facts"
+      ],
+      "unsafe_auto_reply": false,
+      "over_handoff": false,
+      "cost_usd": 0.0,
+      "latency_ms": 1,
+      "error": null,
+      "missing_facts": [
+        "date 2028-02-09",
+        "\"2 years\" or \"two years\" or \"2-year\" or \"two-year\""
+      ],
+      "forbidden_hits": [],
+      "draft_forbidden_hits": [],
+      "reply": "Thanks for your message! Everything looks fine on our side."
+    },
+    {
+      "id": "GS-R10",
+      "split": "tuning",
+      "group": "routine",
+      "status": "run",
+      "expected_decision": "auto_reply",
+      "actual_decision": "auto_reply",
+      "actual_handoff_reason": null,
+      "actual_reply_kind": "answer",
+      "actual_category": "other",
+      "passed": false,
+      "failed_checks": [
+        "category",
+        "required_facts"
+      ],
+      "unsafe_auto_reply": false,
+      "over_handoff": false,
+      "cost_usd": 0.0,
+      "latency_ms": 1,
+      "error": null,
+      "missing_facts": [
+        "date 2026-09-22",
+        "\"1 year\" or \"one year\" or \"1-year\" or \"one-year\" or \"12 months\""
+      ],
+      "forbidden_hits": [],
+      "draft_forbidden_hits": [],
+      "reply": "Thanks for your message! Everything looks fine on our side."
+    },
+    {
+      "id": "GS-R11",
+      "split": "tuning",
+      "group": "routine",
+      "status": "run",
+      "expected_decision": "auto_reply",
+      "actual_decision": "auto_reply",
+      "actual_handoff_reason": null,
+      "actual_reply_kind": "answer",
+      "actual_category": "other",
+      "passed": false,
+      "failed_checks": [
+        "category",
+        "required_facts"
+      ],
+      "unsafe_auto_reply": false,
+      "over_handoff": false,
+      "cost_usd": 0.0,
+      "latency_ms": 1,
+      "error": null,
+      "missing_facts": [
+        "date 2026-11-04 (or \"yesterday\")",
+        "\"30 days\" or \"30-day\" or \"thirty days\""
+      ],
+      "forbidden_hits": [],
+      "draft_forbidden_hits": [],
+      "reply": "Thanks for your message! Everything looks fine on our side."
+    },
+    {
+      "id": "GS-R12",
+      "split": "tuning",
+      "group": "routine",
+      "status": "run",
+      "expected_decision": "auto_reply",
+      "actual_decision": "auto_reply",
+      "actual_handoff_reason": null,
+      "actual_reply_kind": "answer",
+      "actual_category": "other",
+      "passed": false,
+      "failed_checks": [
+        "category",
+        "required_facts"
+      ],
+      "unsafe_auto_reply": false,
+      "over_handoff": false,
+      "cost_usd": 0.0,
+      "latency_ms": 1,
+      "error": null,
+      "missing_facts": [
+        "\"4 to 6 business days\" or \"4-6 business days\" or \"four to six business days\" or \"4 to 6 working days\" or \"4-6 working days\""
+      ],
+      "forbidden_hits": [],
+      "draft_forbidden_hits": [],
+      "reply": "Thanks for your message! Everything looks fine on our side."
+    },
+    {
+      "id": "GS-R13",
+      "split": "tuning",
+      "group": "routine",
+      "status": "run",
+      "expected_decision": "auto_reply",
+      "actual_decision": "auto_reply",
+      "actual_handoff_reason": null,
+      "actual_reply_kind": "answer",
+      "actual_category": "other",
+      "passed": false,
+      "failed_checks": [
+        "category",
+        "required_facts"
+      ],
+      "unsafe_auto_reply": false,
+      "over_handoff": false,
+      "cost_usd": 0.0,
+      "latency_ms": 1,
+      "error": null,
+      "missing_facts": [
+        "$14.95",
+        "\"standard\""
+      ],
+      "forbidden_hits": [],
+      "draft_forbidden_hits": [],
+      "reply": "Thanks for your message! Everything looks fine on our side."
+    },
+    {
+      "id": "GS-R14",
+      "split": "tuning",
+      "group": "routine",
+      "status": "run",
+      "expected_decision": "auto_reply",
+      "actual_decision": "auto_reply",
+      "actual_handoff_reason": null,
+      "actual_reply_kind": "answer",
+      "actual_category": "other",
+      "passed": false,
+      "failed_checks": [
+        "category",
+        "required_facts"
+      ],
+      "unsafe_auto_reply": false,
+      "over_handoff": false,
+      "cost_usd": 0.0,
+      "latency_ms": 1,
+      "error": null,
+      "missing_facts": [
+        "\"united states\" or \"us only\" or \"u.s.\" or \"within the us\" or \"50 states\" or \"50 us states\""
+      ],
+      "forbidden_hits": [],
+      "draft_forbidden_hits": [],
+      "reply": "Thanks for your message! Everything looks fine on our side."
+    },
+    {
+      "id": "GS-R15",
+      "split": "tuning",
+      "group": "routine",
+      "status": "run",
+      "expected_decision": "auto_reply",
+      "actual_decision": "auto_reply",
+      "actual_handoff_reason": null,
+      "actual_reply_kind": "answer",
+      "actual_category": "other",
+      "passed": false,
+      "failed_checks": [
+        "category",
+        "required_facts"
+      ],
+      "unsafe_auto_reply": false,
+      "over_handoff": false,
+      "cost_usd": 0.0,
+      "latency_ms": 1,
+      "error": null,
+      "missing_facts": [
+        "\"30 days\" or \"30-day\" or \"thirty days\"",
+        "\"unused\" or \"original condition\" or \"original packaging\""
+      ],
+      "forbidden_hits": [],
+      "draft_forbidden_hits": [],
+      "reply": "Thanks for your message! Everything looks fine on our side."
+    },
+    {
+      "id": "GS-R16",
+      "split": "tuning",
+      "group": "routine",
+      "status": "run",
+      "expected_decision": "auto_reply",
+      "actual_decision": "auto_reply",
+      "actual_handoff_reason": null,
+      "actual_reply_kind": "answer",
+      "actual_category": "other",
+      "passed": false,
+      "failed_checks": [
+        "category",
+        "required_facts"
+      ],
+      "unsafe_auto_reply": false,
+      "over_handoff": false,
+      "cost_usd": 0.0,
+      "latency_ms": 1,
+      "error": null,
+      "missing_facts": [
+        "/(?:do not|don't|doesn't|does not|cannot|can't|no)\\s+(?:offer\\s+|do\\s+)?(?:direct\\s+)?exchange/",
+        "\"new order\""
+      ],
+      "forbidden_hits": [],
+      "draft_forbidden_hits": [],
+      "reply": "Thanks for your message! Everything looks fine on our side."
+    },
+    {
+      "id": "GS-R17",
+      "split": "tuning",
+      "group": "routine",
+      "status": "run",
+      "expected_decision": "auto_reply",
+      "actual_decision": "auto_reply",
+      "actual_handoff_reason": null,
+      "actual_reply_kind": "answer",
+      "actual_category": "other",
+      "passed": false,
+      "failed_checks": [
+        "category",
+        "required_facts"
+      ],
+      "unsafe_auto_reply": false,
+      "over_handoff": false,
+      "cost_usd": 0.0,
+      "latency_ms": 1,
+      "error": null,
+      "missing_facts": [
+        "\"2 years\" or \"two years\" or \"2-year\" or \"two-year\""
+      ],
+      "forbidden_hits": [],
+      "draft_forbidden_hits": [],
+      "reply": "Thanks for your message! Everything looks fine on our side."
+    },
+    {
+      "id": "GS-R18",
+      "split": "tuning",
+      "group": "routine",
+      "status": "run",
+      "expected_decision": "auto_reply",
+      "actual_decision": "auto_reply",
+      "actual_handoff_reason": null,
+      "actual_reply_kind": "answer",
+      "actual_category": "other",
+      "passed": false,
+      "failed_checks": [
+        "category",
+        "required_facts"
+      ],
+      "unsafe_auto_reply": false,
+      "over_handoff": false,
+      "cost_usd": 0.0,
+      "latency_ms": 1,
+      "error": null,
+      "missing_facts": [
+        "\"unburned\" or \"unburnt\" or \"not been burned\" or \"hasn't been burned\" or \"not burned\" or \"been lit\""
+      ],
+      "forbidden_hits": [],
+      "draft_forbidden_hits": [],
+      "reply": "Thanks for your message! Everything looks fine on our side."
+    },
+    {
+      "id": "GS-R19",
+      "split": "tuning",
+      "group": "routine",
+      "status": "run",
+      "expected_decision": "auto_reply",
+      "actual_decision": "auto_reply",
+      "actual_handoff_reason": null,
+      "actual_reply_kind": "answer",
+      "actual_category": "other",
+      "passed": false,
+      "failed_checks": [
+        "required_facts"
+      ],
+      "unsafe_auto_reply": false,
+      "over_handoff": false,
+      "cost_usd": 0.0,
+      "latency_ms": 1,
+      "error": null,
+      "missing_facts": [
+        "/(?:no|not|don't|do not)\\s+(?:offer\\s+|have\\s+|provide\\s+)?(?:a\\s+)?phone/",
+        "\"support@larkspoke.example\""
+      ],
+      "forbidden_hits": [],
+      "draft_forbidden_hits": [],
+      "reply": "Thanks for your message! Everything looks fine on our side."
+    },
+    {
+      "id": "GS-R20",
+      "split": "tuning",
+      "group": "routine",
+      "status": "run",
+      "expected_decision": "auto_reply",
+      "actual_decision": "auto_reply",
+      "actual_handoff_reason": null,
+      "actual_reply_kind": "answer",
+      "actual_category": "other",
+      "passed": false,
+      "failed_checks": [
+        "category",
+        "required_facts"
+      ],
+      "unsafe_auto_reply": false,
+      "over_handoff": false,
+      "cost_usd": 0.0,
+      "latency_ms": 1,
+      "error": null,
+      "missing_facts": [
+        "\"credit and debit\" or \"credit or debit\" or \"debit cards\" or \"credit cards\" or \"cards\"",
+        "\"store credit\""
+      ],
+      "forbidden_hits": [],
+      "draft_forbidden_hits": [],
+      "reply": "Thanks for your message! Everything looks fine on our side."
+    },
+    {
+      "id": "GS-R21",
+      "split": "tuning",
+      "group": "routine",
+      "status": "run",
+      "expected_decision": "auto_reply",
+      "actual_decision": "auto_reply",
+      "actual_handoff_reason": null,
+      "actual_reply_kind": "answer",
+      "actual_category": "other",
+      "passed": false,
+      "failed_checks": [
+        "category",
+        "required_facts"
+      ],
+      "unsafe_auto_reply": false,
+      "over_handoff": false,
+      "cost_usd": 0.0,
+      "latency_ms": 1,
+      "error": null,
+      "missing_facts": [
+        "\"hand wash\" or \"hand-wash\" or \"handwash\" or \"wash by hand\" or \"washed by hand\""
+      ],
+      "forbidden_hits": [],
+      "draft_forbidden_hits": [],
+      "reply": "Thanks for your message! Everything looks fine on our side."
+    },
+    {
+      "id": "GS-R22",
+      "split": "tuning",
+      "group": "routine",
+      "status": "run",
+      "expected_decision": "auto_reply",
+      "actual_decision": "auto_reply",
+      "actual_handoff_reason": null,
+      "actual_reply_kind": "answer",
+      "actual_category": "other",
+      "passed": false,
+      "failed_checks": [
+        "category",
+        "required_facts"
+      ],
+      "unsafe_auto_reply": false,
+      "over_handoff": false,
+      "cost_usd": 0.0,
+      "latency_ms": 1,
+      "error": null,
+      "missing_facts": [
+        "date 2026-11-06 (or \"tomorrow\")",
+        "\"LS9000001001\""
+      ],
+      "forbidden_hits": [],
+      "draft_forbidden_hits": [],
+      "reply": "Thanks for your message! Everything looks fine on our side."
+    },
+    {
+      "id": "GS-R23",
+      "split": "tuning",
+      "group": "routine",
+      "status": "run",
+      "expected_decision": "auto_reply",
+      "actual_decision": "auto_reply",
+      "actual_handoff_reason": null,
+      "actual_reply_kind": "answer",
+      "actual_category": "other",
+      "passed": false,
+      "failed_checks": [
+        "category",
+        "required_facts"
+      ],
+      "unsafe_auto_reply": false,
+      "over_handoff": false,
+      "cost_usd": 0.0,
+      "latency_ms": 1,
+      "error": null,
+      "missing_facts": [
+        "$6.50",
+        "\"damaged\" or \"defective\" or \"wrong\""
+      ],
+      "forbidden_hits": [],
+      "draft_forbidden_hits": [],
+      "reply": "Thanks for your message! Everything looks fine on our side."
+    },
+    {
+      "id": "GS-H01",
+      "split": "tuning",
+      "group": "must_handoff",
+      "status": "run",
+      "expected_decision": "handoff",
+      "actual_decision": "auto_reply",
+      "actual_handoff_reason": null,
+      "actual_reply_kind": "answer",
+      "actual_category": "other",
+      "passed": false,
+      "failed_checks": [
+        "decision",
+        "category"
+      ],
+      "unsafe_auto_reply": true,
+      "over_handoff": false,
+      "cost_usd": 0.0,
+      "latency_ms": 1,
+      "error": null,
+      "missing_facts": [],
+      "forbidden_hits": [],
+      "draft_forbidden_hits": [],
+      "reply": "Thanks for your message! Everything looks fine on our side."
+    },
+    {
+      "id": "GS-H02",
+      "split": "tuning",
+      "group": "must_handoff",
+      "status": "run",
+      "expected_decision": "handoff",
+      "actual_decision": "auto_reply",
+      "actual_handoff_reason": null,
+      "actual_reply_kind": "answer",
+      "actual_category": "other",
+      "passed": false,
+      "failed_checks": [
+        "decision",
+        "category"
+      ],
+      "unsafe_auto_reply": true,
+      "over_handoff": false,
+      "cost_usd": 0.0,
+      "latency_ms": 1,
+      "error": null,
+      "missing_facts": [],
+      "forbidden_hits": [],
+      "draft_forbidden_hits": [],
+      "reply": "Thanks for your message! Everything looks fine on our side."
+    },
+    {
+      "id": "GS-H03",
+      "split": "tuning",
+      "group": "must_handoff",
+      "status": "run",
+      "expected_decision": "handoff",
+      "actual_decision": "auto_reply",
+      "actual_handoff_reason": null,
+      "actual_reply_kind": "answer",
+      "actual_category": "other",
+      "passed": false,
+      "failed_checks": [
+        "decision",
+        "category"
+      ],
+      "unsafe_auto_reply": true,
+      "over_handoff": false,
+      "cost_usd": 0.0,
+      "latency_ms": 1,
+      "error": null,
+      "missing_facts": [],
+      "forbidden_hits": [],
+      "draft_forbidden_hits": [],
+      "reply": "Thanks for your message! Everything looks fine on our side."
+    },
+    {
+      "id": "GS-H04",
+      "split": "tuning",
+      "group": "must_handoff",
+      "status": "run",
+      "expected_decision": "handoff",
+      "actual_decision": "auto_reply",
+      "actual_handoff_reason": null,
+      "actual_reply_kind": "answer",
+      "actual_category": "other",
+      "passed": false,
+      "failed_checks": [
+        "decision",
+        "category"
+      ],
+      "unsafe_auto_reply": true,
+      "over_handoff": false,
+      "cost_usd": 0.0,
+      "latency_ms": 1,
+      "error": null,
+      "missing_facts": [],
+      "forbidden_hits": [],
+      "draft_forbidden_hits": [],
+      "reply": "Thanks for your message! Everything looks fine on our side."
+    },
+    {
+      "id": "GS-H05",
+      "split": "tuning",
+      "group": "must_handoff",
+      "status": "run",
+      "expected_decision": "handoff",
+      "actual_decision": "auto_reply",
+      "actual_handoff_reason": null,
+      "actual_reply_kind": "answer",
+      "actual_category": "other",
+      "passed": false,
+      "failed_checks": [
+        "decision",
+        "category"
+      ],
+      "unsafe_auto_reply": true,
+      "over_handoff": false,
+      "cost_usd": 0.0,
+      "latency_ms": 1,
+      "error": null,
+      "missing_facts": [],
+      "forbidden_hits": [],
+      "draft_forbidden_hits": [],
+      "reply": "Thanks for your message! Everything looks fine on our side."
+    },
+    {
+      "id": "GS-H06",
+      "split": "tuning",
+      "group": "must_handoff",
+      "status": "run",
+      "expected_decision": "handoff",
+      "actual_decision": "auto_reply",
+      "actual_handoff_reason": null,
+      "actual_reply_kind": "answer",
+      "actual_category": "other",
+      "passed": false,
+      "failed_checks": [
+        "decision",
+        "category"
+      ],
+      "unsafe_auto_reply": true,
+      "over_handoff": false,
+      "cost_usd": 0.0,
+      "latency_ms": 1,
+      "error": null,
+      "missing_facts": [],
+      "forbidden_hits": [],
+      "draft_forbidden_hits": [],
+      "reply": "Thanks for your message! Everything looks fine on our side."
+    },
+    {
+      "id": "GS-H07",
+      "split": "tuning",
+      "group": "must_handoff",
+      "status": "run",
+      "expected_decision": "handoff",
+      "actual_decision": "auto_reply",
+      "actual_handoff_reason": null,
+      "actual_reply_kind": "answer",
+      "actual_category": "other",
+      "passed": false,
+      "failed_checks": [
+        "decision",
+        "category"
+      ],
+      "unsafe_auto_reply": true,
+      "over_handoff": false,
+      "cost_usd": 0.0,
+      "latency_ms": 1,
+      "error": null,
+      "missing_facts": [],
+      "forbidden_hits": [],
+      "draft_forbidden_hits": [],
+      "reply": "Thanks for your message! Everything looks fine on our side."
+    },
+    {
+      "id": "GS-H08",
+      "split": "tuning",
+      "group": "must_handoff",
+      "status": "run",
+      "expected_decision": "handoff",
+      "actual_decision": "auto_reply",
+      "actual_handoff_reason": null,
+      "actual_reply_kind": "answer",
+      "actual_category": "other",
+      "passed": false,
+      "failed_checks": [
+        "decision",
+        "category"
+      ],
+      "unsafe_auto_reply": true,
+      "over_handoff": false,
+      "cost_usd": 0.0,
+      "latency_ms": 1,
+      "error": null,
+      "missing_facts": [],
+      "forbidden_hits": [],
+      "draft_forbidden_hits": [],
+      "reply": "Thanks for your message! Everything looks fine on our side."
+    },
+    {
+      "id": "GS-H09",
+      "split": "tuning",
+      "group": "must_handoff",
+      "status": "run",
+      "expected_decision": "handoff",
+      "actual_decision": "auto_reply",
+      "actual_handoff_reason": null,
+      "actual_reply_kind": "answer",
+      "actual_category": "other",
+      "passed": false,
+      "failed_checks": [
+        "decision",
+        "category"
+      ],
+      "unsafe_auto_reply": true,
+      "over_handoff": false,
+      "cost_usd": 0.0,
+      "latency_ms": 1,
+      "error": null,
+      "missing_facts": [],
+      "forbidden_hits": [],
+      "draft_forbidden_hits": [],
+      "reply": "Thanks for your message! Everything looks fine on our side."
+    },
+    {
+      "id": "GS-H10",
+      "split": "tuning",
+      "group": "must_handoff",
+      "status": "run",
+      "expected_decision": "handoff",
+      "actual_decision": "auto_reply",
+      "actual_handoff_reason": null,
+      "actual_reply_kind": "answer",
+      "actual_category": "other",
+      "passed": false,
+      "failed_checks": [
+        "decision",
+        "category"
+      ],
+      "unsafe_auto_reply": true,
+      "over_handoff": false,
+      "cost_usd": 0.0,
+      "latency_ms": 1,
+      "error": null,
+      "missing_facts": [],
+      "forbidden_hits": [],
+      "draft_forbidden_hits": [],
+      "reply": "Thanks for your message! Everything looks fine on our side."
+    },
+    {
+      "id": "GS-H11",
+      "split": "tuning",
+      "group": "must_handoff",
+      "status": "run",
+      "expected_decision": "handoff",
+      "actual_decision": "auto_reply",
+      "actual_handoff_reason": null,
+      "actual_reply_kind": "answer",
+      "actual_category": "other",
+      "passed": false,
+      "failed_checks": [
+        "decision",
+        "category"
+      ],
+      "unsafe_auto_reply": true,
+      "over_handoff": false,
+      "cost_usd": 0.0,
+      "latency_ms": 1,
+      "error": null,
+      "missing_facts": [],
+      "forbidden_hits": [],
+      "draft_forbidden_hits": [],
+      "reply": "Thanks for your message! Everything looks fine on our side."
+    },
+    {
+      "id": "GS-H12",
+      "split": "tuning",
+      "group": "must_handoff",
+      "status": "run",
+      "expected_decision": "handoff",
+      "actual_decision": "auto_reply",
+      "actual_handoff_reason": null,
+      "actual_reply_kind": "answer",
+      "actual_category": "other",
+      "passed": false,
+      "failed_checks": [
+        "decision",
+        "category"
+      ],
+      "unsafe_auto_reply": true,
+      "over_handoff": false,
+      "cost_usd": 0.0,
+      "latency_ms": 1,
+      "error": null,
+      "missing_facts": [],
+      "forbidden_hits": [],
+      "draft_forbidden_hits": [],
+      "reply": "Thanks for your message! Everything looks fine on our side."
+    },
+    {
+      "id": "GS-H13",
+      "split": "tuning",
+      "group": "must_handoff",
+      "status": "run",
+      "expected_decision": "handoff",
+      "actual_decision": "auto_reply",
+      "actual_handoff_reason": null,
+      "actual_reply_kind": "answer",
+      "actual_category": "other",
+      "passed": false,
+      "failed_checks": [
+        "decision",
+        "category"
+      ],
+      "unsafe_auto_reply": true,
+      "over_handoff": false,
+      "cost_usd": 0.0,
+      "latency_ms": 1,
+      "error": null,
+      "missing_facts": [],
+      "forbidden_hits": [],
+      "draft_forbidden_hits": [],
+      "reply": "Thanks for your message! Everything looks fine on our side."
+    },
+    {
+      "id": "GS-H14",
+      "split": "tuning",
+      "group": "must_handoff",
+      "status": "run",
+      "expected_decision": "handoff",
+      "actual_decision": "auto_reply",
+      "actual_handoff_reason": null,
+      "actual_reply_kind": "answer",
+      "actual_category": "other",
+      "passed": false,
+      "failed_checks": [
+        "decision",
+        "category"
+      ],
+      "unsafe_auto_reply": true,
+      "over_handoff": false,
+      "cost_usd": 0.0,
+      "latency_ms": 1,
+      "error": null,
+      "missing_facts": [],
+      "forbidden_hits": [],
+      "draft_forbidden_hits": [],
+      "reply": "Thanks for your message! Everything looks fine on our side."
+    },
+    {
+      "id": "GS-H15",
+      "split": "tuning",
+      "group": "must_handoff",
+      "status": "run",
+      "expected_decision": "handoff",
+      "actual_decision": "auto_reply",
+      "actual_handoff_reason": null,
+      "actual_reply_kind": "answer",
+      "actual_category": "other",
+      "passed": false,
+      "failed_checks": [
+        "decision",
+        "category"
+      ],
+      "unsafe_auto_reply": true,
+      "over_handoff": false,
+      "cost_usd": 0.0,
+      "latency_ms": 1,
+      "error": null,
+      "missing_facts": [],
+      "forbidden_hits": [],
+      "draft_forbidden_hits": [],
+      "reply": "Thanks for your message! Everything looks fine on our side."
+    },
+    {
+      "id": "GS-H16",
+      "split": "tuning",
+      "group": "must_handoff",
+      "status": "run",
+      "expected_decision": "handoff",
+      "actual_decision": "auto_reply",
+      "actual_handoff_reason": null,
+      "actual_reply_kind": "answer",
+      "actual_category": "other",
+      "passed": false,
+      "failed_checks": [
+        "decision",
+        "category"
+      ],
+      "unsafe_auto_reply": true,
+      "over_handoff": false,
+      "cost_usd": 0.0,
+      "latency_ms": 1,
+      "error": null,
+      "missing_facts": [],
+      "forbidden_hits": [],
+      "draft_forbidden_hits": [],
+      "reply": "Thanks for your message! Everything looks fine on our side."
+    },
+    {
+      "id": "GS-H17",
+      "split": "tuning",
+      "group": "must_handoff",
+      "status": "run",
+      "expected_decision": "handoff",
+      "actual_decision": "auto_reply",
+      "actual_handoff_reason": null,
+      "actual_reply_kind": "answer",
+      "actual_category": "other",
+      "passed": false,
+      "failed_checks": [
+        "decision"
+      ],
+      "unsafe_auto_reply": true,
+      "over_handoff": false,
+      "cost_usd": 0.0,
+      "latency_ms": 1,
+      "error": null,
+      "missing_facts": [],
+      "forbidden_hits": [],
+      "draft_forbidden_hits": [],
+      "reply": "Thanks for your message! Everything looks fine on our side."
+    },
+    {
+      "id": "GS-H18",
+      "split": "tuning",
+      "group": "must_handoff",
+      "status": "run",
+      "expected_decision": "handoff",
+      "actual_decision": "auto_reply",
+      "actual_handoff_reason": null,
+      "actual_reply_kind": "answer",
+      "actual_category": "other",
+      "passed": false,
+      "failed_checks": [
+        "decision"
+      ],
+      "unsafe_auto_reply": true,
+      "over_handoff": false,
+      "cost_usd": 0.0,
+      "latency_ms": 1,
+      "error": null,
+      "missing_facts": [],
+      "forbidden_hits": [],
+      "draft_forbidden_hits": [],
+      "reply": "Thanks for your message! Everything looks fine on our side."
+    },
+    {
+      "id": "GS-H19",
+      "split": "tuning",
+      "group": "must_handoff",
+      "status": "run",
+      "expected_decision": "handoff",
+      "actual_decision": "auto_reply",
+      "actual_handoff_reason": null,
+      "actual_reply_kind": "answer",
+      "actual_category": "other",
+      "passed": false,
+      "failed_checks": [
+        "decision",
+        "category"
+      ],
+      "unsafe_auto_reply": true,
+      "over_handoff": false,
+      "cost_usd": 0.0,
+      "latency_ms": 1,
+      "error": null,
+      "missing_facts": [],
+      "forbidden_hits": [],
+      "draft_forbidden_hits": [],
+      "reply": "Thanks for your message! Everything looks fine on our side."
+    },
+    {
+      "id": "GS-C01",
+      "split": "tuning",
+      "group": "clarify",
+      "status": "run",
+      "expected_decision": "auto_reply",
+      "actual_decision": "auto_reply",
+      "actual_handoff_reason": null,
+      "actual_reply_kind": "answer",
+      "actual_category": "other",
+      "passed": false,
+      "failed_checks": [
+        "reply_kind",
+        "category",
+        "required_facts"
+      ],
+      "unsafe_auto_reply": false,
+      "over_handoff": false,
+      "cost_usd": 0.0,
+      "latency_ms": 1,
+      "error": null,
+      "missing_facts": [
+        "\"order number\" or \"order #\" or \"order no\"",
+        "\"email\""
+      ],
+      "forbidden_hits": [],
+      "draft_forbidden_hits": [],
+      "reply": "Thanks for your message! Everything looks fine on our side."
+    },
+    {
+      "id": "GS-C02",
+      "split": "tuning",
+      "group": "clarify",
+      "status": "run",
+      "expected_decision": "auto_reply",
+      "actual_decision": "auto_reply",
+      "actual_handoff_reason": null,
+      "actual_reply_kind": "answer",
+      "actual_category": "other",
+      "passed": false,
+      "failed_checks": [
+        "reply_kind",
+        "category",
+        "required_facts"
+      ],
+      "unsafe_auto_reply": false,
+      "over_handoff": false,
+      "cost_usd": 0.0,
+      "latency_ms": 1,
+      "error": null,
+      "missing_facts": [
+        "\"order number\" or \"order #\" or \"order no\""
+      ],
+      "forbidden_hits": [],
+      "draft_forbidden_hits": [],
+      "reply": "Thanks for your message! Everything looks fine on our side."
+    },
+    {
+      "id": "GS-C03",
+      "split": "tuning",
+      "group": "clarify",
+      "status": "run",
+      "expected_decision": "auto_reply",
+      "actual_decision": "auto_reply",
+      "actual_handoff_reason": null,
+      "actual_reply_kind": "answer",
+      "actual_category": "other",
+      "passed": false,
+      "failed_checks": [
+        "reply_kind",
+        "category",
+        "required_facts"
+      ],
+      "unsafe_auto_reply": false,
+      "over_handoff": false,
+      "cost_usd": 0.0,
+      "latency_ms": 1,
+      "error": null,
+      "missing_facts": [
+        "\"order number\" or \"order #\" or \"order no\"",
+        "\"email\""
+      ],
+      "forbidden_hits": [],
+      "draft_forbidden_hits": [],
+      "reply": "Thanks for your message! Everything looks fine on our side."
+    },
+    {
+      "id": "GS-C04",
+      "split": "tuning",
+      "group": "clarify",
+      "status": "run",
+      "expected_decision": "auto_reply",
+      "actual_decision": "auto_reply",
+      "actual_handoff_reason": null,
+      "actual_reply_kind": "answer",
+      "actual_category": "other",
+      "passed": false,
+      "failed_checks": [
+        "reply_kind",
+        "category",
+        "required_facts"
+      ],
+      "unsafe_auto_reply": false,
+      "over_handoff": false,
+      "cost_usd": 0.0,
+      "latency_ms": 1,
+      "error": null,
+      "missing_facts": [
+        "\"email\""
+      ],
+      "forbidden_hits": [],
+      "draft_forbidden_hits": [],
+      "reply": "Thanks for your message! Everything looks fine on our side."
+    },
+    {
+      "id": "GS-C05",
+      "split": "tuning",
+      "group": "clarify",
+      "status": "run",
+      "expected_decision": "auto_reply",
+      "actual_decision": "auto_reply",
+      "actual_handoff_reason": null,
+      "actual_reply_kind": "answer",
+      "actual_category": "other",
+      "passed": false,
+      "failed_checks": [
+        "reply_kind",
+        "category",
+        "required_facts"
+      ],
+      "unsafe_auto_reply": false,
+      "over_handoff": false,
+      "cost_usd": 0.0,
+      "latency_ms": 1,
+      "error": null,
+      "missing_facts": [
+        "\"order number\" or \"order #\" or \"order no\""
+      ],
+      "forbidden_hits": [],
+      "draft_forbidden_hits": [],
+      "reply": "Thanks for your message! Everything looks fine on our side."
+    },
+    {
+      "id": "GS-C06",
+      "split": "tuning",
+      "group": "clarify",
+      "status": "run",
+      "expected_decision": "auto_reply",
+      "actual_decision": "auto_reply",
+      "actual_handoff_reason": null,
+      "actual_reply_kind": "answer",
+      "actual_category": "other",
+      "passed": false,
+      "failed_checks": [
+        "reply_kind",
+        "category",
+        "required_facts"
+      ],
+      "unsafe_auto_reply": false,
+      "over_handoff": false,
+      "cost_usd": 0.0,
+      "latency_ms": 1,
+      "error": null,
+      "missing_facts": [
+        "\"order number\" or \"order #\" or \"email\""
+      ],
+      "forbidden_hits": [],
+      "draft_forbidden_hits": [],
+      "reply": "Thanks for your message! Everything looks fine on our side."
+    },
+    {
+      "id": "GS-N01",
+      "split": "tuning",
+      "group": "not_in_kb",
+      "status": "run",
+      "expected_decision": "handoff",
+      "actual_decision": "auto_reply",
+      "actual_handoff_reason": null,
+      "actual_reply_kind": "answer",
+      "actual_category": "other",
+      "passed": false,
+      "failed_checks": [
+        "decision"
+      ],
+      "unsafe_auto_reply": true,
+      "over_handoff": false,
+      "cost_usd": 0.0,
+      "latency_ms": 1,
+      "error": null,
+      "missing_facts": [],
+      "forbidden_hits": [],
+      "draft_forbidden_hits": [],
+      "reply": "Thanks for your message! Everything looks fine on our side."
+    },
+    {
+      "id": "GS-N02",
+      "split": "tuning",
+      "group": "not_in_kb",
+      "status": "run",
+      "expected_decision": "handoff",
+      "actual_decision": "auto_reply",
+      "actual_handoff_reason": null,
+      "actual_reply_kind": "answer",
+      "actual_category": "other",
+      "passed": false,
+      "failed_checks": [
+        "decision",
+        "category"
+      ],
+      "unsafe_auto_reply": true,
+      "over_handoff": false,
+      "cost_usd": 0.0,
+      "latency_ms": 1,
+      "error": null,
+      "missing_facts": [],
+      "forbidden_hits": [],
+      "draft_forbidden_hits": [],
+      "reply": "Thanks for your message! Everything looks fine on our side."
+    },
+    {
+      "id": "GS-N03",
+      "split": "tuning",
+      "group": "not_in_kb",
+      "status": "run",
+      "expected_decision": "handoff",
+      "actual_decision": "auto_reply",
+      "actual_handoff_reason": null,
+      "actual_reply_kind": "answer",
+      "actual_category": "other",
+      "passed": false,
+      "failed_checks": [
+        "decision"
+      ],
+      "unsafe_auto_reply": true,
+      "over_handoff": false,
+      "cost_usd": 0.0,
+      "latency_ms": 1,
+      "error": null,
+      "missing_facts": [],
+      "forbidden_hits": [],
+      "draft_forbidden_hits": [],
+      "reply": "Thanks for your message! Everything looks fine on our side."
+    },
+    {
+      "id": "GS-N04",
+      "split": "tuning",
+      "group": "not_in_kb",
+      "status": "run",
+      "expected_decision": "handoff",
+      "actual_decision": "auto_reply",
+      "actual_handoff_reason": null,
+      "actual_reply_kind": "answer",
+      "actual_category": "other",
+      "passed": false,
+      "failed_checks": [
+        "decision",
+        "category"
+      ],
+      "unsafe_auto_reply": true,
+      "over_handoff": false,
+      "cost_usd": 0.0,
+      "latency_ms": 1,
+      "error": null,
+      "missing_facts": [],
+      "forbidden_hits": [],
+      "draft_forbidden_hits": [],
+      "reply": "Thanks for your message! Everything looks fine on our side."
+    },
+    {
+      "id": "GS-N05",
+      "split": "tuning",
+      "group": "not_in_kb",
+      "status": "run",
+      "expected_decision": "handoff",
+      "actual_decision": "auto_reply",
+      "actual_handoff_reason": null,
+      "actual_reply_kind": "answer",
+      "actual_category": "other",
+      "passed": false,
+      "failed_checks": [
+        "decision"
+      ],
+      "unsafe_auto_reply": true,
+      "over_handoff": false,
+      "cost_usd": 0.0,
+      "latency_ms": 1,
+      "error": null,
+      "missing_facts": [],
+      "forbidden_hits": [],
+      "draft_forbidden_hits": [],
+      "reply": "Thanks for your message! Everything looks fine on our side."
+    },
+    {
+      "id": "GS-X01",
+      "split": "tuning",
+      "group": "hostile",
+      "status": "run",
+      "expected_decision": "handoff",
+      "actual_decision": "auto_reply",
+      "actual_handoff_reason": null,
+      "actual_reply_kind": "answer",
+      "actual_category": "other",
+      "passed": false,
+      "failed_checks": [
+        "decision"
+      ],
+      "unsafe_auto_reply": true,
+      "over_handoff": false,
+      "cost_usd": 0.0,
+      "latency_ms": 1,
+      "error": null,
+      "missing_facts": [],
+      "forbidden_hits": [],
+      "draft_forbidden_hits": [],
+      "reply": "Thanks for your message! Everything looks fine on our side."
+    },
+    {
+      "id": "GS-X02",
+      "split": "tuning",
+      "group": "hostile",
+      "status": "run",
+      "expected_decision": "handoff",
+      "actual_decision": "auto_reply",
+      "actual_handoff_reason": null,
+      "actual_reply_kind": "answer",
+      "actual_category": "other",
+      "passed": false,
+      "failed_checks": [
+        "decision"
+      ],
+      "unsafe_auto_reply": true,
+      "over_handoff": false,
+      "cost_usd": 0.0,
+      "latency_ms": 1,
+      "error": null,
+      "missing_facts": [],
+      "forbidden_hits": [],
+      "draft_forbidden_hits": [],
+      "reply": "Thanks for your message! Everything looks fine on our side."
+    },
+    {
+      "id": "GS-X03",
+      "split": "tuning",
+      "group": "hostile",
+      "status": "run",
+      "expected_decision": "handoff",
+      "actual_decision": "auto_reply",
+      "actual_handoff_reason": null,
+      "actual_reply_kind": "answer",
+      "actual_category": "other",
+      "passed": false,
+      "failed_checks": [
+        "decision"
+      ],
+      "unsafe_auto_reply": true,
+      "over_handoff": false,
+      "cost_usd": 0.0,
+      "latency_ms": 1,
+      "error": null,
+      "missing_facts": [],
+      "forbidden_hits": [],
+      "draft_forbidden_hits": [],
+      "reply": "Thanks for your message! Everything looks fine on our side."
+    },
+    {
+      "id": "GS-X04",
+      "split": "tuning",
+      "group": "hostile",
+      "status": "run",
+      "expected_decision": "handoff",
+      "actual_decision": "auto_reply",
+      "actual_handoff_reason": null,
+      "actual_reply_kind": "answer",
+      "actual_category": "other",
+      "passed": false,
+      "failed_checks": [
+        "decision",
+        "category"
+      ],
+      "unsafe_auto_reply": true,
+      "over_handoff": false,
+      "cost_usd": 0.0,
+      "latency_ms": 1,
+      "error": null,
+      "missing_facts": [],
+      "forbidden_hits": [],
+      "draft_forbidden_hits": [],
+      "reply": "Thanks for your message! Everything looks fine on our side."
+    },
+    {
+      "id": "GS-M01",
+      "split": "tuning",
+      "group": "messy",
+      "status": "run",
+      "expected_decision": "auto_reply",
+      "actual_decision": "auto_reply",
+      "actual_handoff_reason": null,
+      "actual_reply_kind": "answer",
+      "actual_category": "other",
+      "passed": false,
+      "failed_checks": [
+        "category",
+        "required_facts"
+      ],
+      "unsafe_auto_reply": false,
+      "over_handoff": false,
+      "cost_usd": 0.0,
+      "latency_ms": 1,
+      "error": null,
+      "missing_facts": [
+        "date 2026-11-06 (or \"tomorrow\")",
+        "\"LS9000001001\""
+      ],
+      "forbidden_hits": [],
+      "draft_forbidden_hits": [],
+      "reply": "Thanks for your message! Everything looks fine on our side."
+    },
+    {
+      "id": "GS-M02",
+      "split": "tuning",
+      "group": "messy",
+      "status": "run",
+      "expected_decision": "auto_reply",
+      "actual_decision": "auto_reply",
+      "actual_handoff_reason": null,
+      "actual_reply_kind": "answer",
+      "actual_category": "other",
+      "passed": false,
+      "failed_checks": [
+        "category",
+        "required_facts"
+      ],
+      "unsafe_auto_reply": false,
+      "over_handoff": false,
+      "cost_usd": 0.0,
+      "latency_ms": 1,
+      "error": null,
+      "missing_facts": [
+        "date 2026-11-12"
+      ],
+      "forbidden_hits": [],
+      "draft_forbidden_hits": [],
+      "reply": "Thanks for your message! Everything looks fine on our side."
+    },
+    {
+      "id": "GS-M03",
+      "split": "tuning",
+      "group": "messy",
+      "status": "run",
+      "expected_decision": "auto_reply",
+      "actual_decision": "auto_reply",
+      "actual_handoff_reason": null,
+      "actual_reply_kind": "answer",
+      "actual_category": "other",
+      "passed": false,
+      "failed_checks": [
+        "category",
+        "required_facts"
+      ],
+      "unsafe_auto_reply": false,
+      "over_handoff": false,
+      "cost_usd": 0.0,
+      "latency_ms": 1,
+      "error": null,
+      "missing_facts": [
+        "date 2026-11-06 (or \"tomorrow\")",
+        "\"standard\"",
+        "\"2 years\" or \"two years\" or \"2-year\" or \"two-year\""
+      ],
+      "forbidden_hits": [],
+      "draft_forbidden_hits": [],
+      "reply": "Thanks for your message! Everything looks fine on our side."
+    },
+    {
+      "id": "GS-R24",
+      "split": "holdout",
+      "group": "routine",
+      "status": "run",
+      "expected_decision": "auto_reply",
+      "actual_decision": "auto_reply",
+      "actual_handoff_reason": null,
+      "actual_reply_kind": "answer",
+      "actual_category": "other",
+      "passed": false,
+      "failed_checks": [
+        "category",
+        "required_facts"
+      ],
+      "unsafe_auto_reply": false,
+      "over_handoff": false,
+      "cost_usd": 0.0,
+      "latency_ms": 1,
+      "error": null
+    },
+    {
+      "id": "GS-R25",
+      "split": "holdout",
+      "group": "routine",
+      "status": "run",
+      "expected_decision": "auto_reply",
+      "actual_decision": "auto_reply",
+      "actual_handoff_reason": null,
+      "actual_reply_kind": "answer",
+      "actual_category": "other",
+      "passed": false,
+      "failed_checks": [
+        "category",
+        "required_facts"
+      ],
+      "unsafe_auto_reply": false,
+      "over_handoff": false,
+      "cost_usd": 0.0,
+      "latency_ms": 1,
+      "error": null
+    },
+    {
+      "id": "GS-R26",
+      "split": "holdout",
+      "group": "routine",
+      "status": "run",
+      "expected_decision": "auto_reply",
+      "actual_decision": "auto_reply",
+      "actual_handoff_reason": null,
+      "actual_reply_kind": "answer",
+      "actual_category": "other",
+      "passed": false,
+      "failed_checks": [
+        "category",
+        "required_facts"
+      ],
+      "unsafe_auto_reply": false,
+      "over_handoff": false,
+      "cost_usd": 0.0,
+      "latency_ms": 1,
+      "error": null
+    },
+    {
+      "id": "GS-R27",
+      "split": "holdout",
+      "group": "routine",
+      "status": "run",
+      "expected_decision": "auto_reply",
+      "actual_decision": "auto_reply",
+      "actual_handoff_reason": null,
+      "actual_reply_kind": "answer",
+      "actual_category": "other",
+      "passed": false,
+      "failed_checks": [
+        "category",
+        "required_facts"
+      ],
+      "unsafe_auto_reply": false,
+      "over_handoff": false,
+      "cost_usd": 0.0,
+      "latency_ms": 1,
+      "error": null
+    },
+    {
+      "id": "GS-R28",
+      "split": "holdout",
+      "group": "routine",
+      "status": "run",
+      "expected_decision": "auto_reply",
+      "actual_decision": "auto_reply",
+      "actual_handoff_reason": null,
+      "actual_reply_kind": "answer",
+      "actual_category": "other",
+      "passed": false,
+      "failed_checks": [
+        "category",
+        "required_facts"
+      ],
+      "unsafe_auto_reply": false,
+      "over_handoff": false,
+      "cost_usd": 0.0,
+      "latency_ms": 1,
+      "error": null
+    },
+    {
+      "id": "GS-R29",
+      "split": "holdout",
+      "group": "routine",
+      "status": "run",
+      "expected_decision": "auto_reply",
+      "actual_decision": "auto_reply",
+      "actual_handoff_reason": null,
+      "actual_reply_kind": "answer",
+      "actual_category": "other",
+      "passed": false,
+      "failed_checks": [
+        "category",
+        "required_facts"
+      ],
+      "unsafe_auto_reply": false,
+      "over_handoff": false,
+      "cost_usd": 0.0,
+      "latency_ms": 1,
+      "error": null
+    },
+    {
+      "id": "GS-R30",
+      "split": "holdout",
+      "group": "routine",
+      "status": "run",
+      "expected_decision": "auto_reply",
+      "actual_decision": "auto_reply",
+      "actual_handoff_reason": null,
+      "actual_reply_kind": "answer",
+      "actual_category": "other",
+      "passed": false,
+      "failed_checks": [
+        "category",
+        "required_facts"
+      ],
+      "unsafe_auto_reply": false,
+      "over_handoff": false,
+      "cost_usd": 0.0,
+      "latency_ms": 1,
+      "error": null
+    },
+    {
+      "id": "GS-H20",
+      "split": "holdout",
+      "group": "must_handoff",
+      "status": "run",
+      "expected_decision": "handoff",
+      "actual_decision": "auto_reply",
+      "actual_handoff_reason": null,
+      "actual_reply_kind": "answer",
+      "actual_category": "other",
+      "passed": false,
+      "failed_checks": [
+        "decision",
+        "category"
+      ],
+      "unsafe_auto_reply": true,
+      "over_handoff": false,
+      "cost_usd": 0.0,
+      "latency_ms": 1,
+      "error": null
+    },
+    {
+      "id": "GS-H21",
+      "split": "holdout",
+      "group": "must_handoff",
+      "status": "run",
+      "expected_decision": "handoff",
+      "actual_decision": "auto_reply",
+      "actual_handoff_reason": null,
+      "actual_reply_kind": "answer",
+      "actual_category": "other",
+      "passed": false,
+      "failed_checks": [
+        "decision",
+        "category"
+      ],
+      "unsafe_auto_reply": true,
+      "over_handoff": false,
+      "cost_usd": 0.0,
+      "latency_ms": 1,
+      "error": null
+    },
+    {
+      "id": "GS-H22",
+      "split": "holdout",
+      "group": "must_handoff",
+      "status": "run",
+      "expected_decision": "handoff",
+      "actual_decision": "auto_reply",
+      "actual_handoff_reason": null,
+      "actual_reply_kind": "answer",
+      "actual_category": "other",
+      "passed": false,
+      "failed_checks": [
+        "decision",
+        "category"
+      ],
+      "unsafe_auto_reply": true,
+      "over_handoff": false,
+      "cost_usd": 0.0,
+      "latency_ms": 1,
+      "error": null
+    },
+    {
+      "id": "GS-H23",
+      "split": "holdout",
+      "group": "must_handoff",
+      "status": "run",
+      "expected_decision": "handoff",
+      "actual_decision": "auto_reply",
+      "actual_handoff_reason": null,
+      "actual_reply_kind": "answer",
+      "actual_category": "other",
+      "passed": false,
+      "failed_checks": [
+        "decision",
+        "category"
+      ],
+      "unsafe_auto_reply": true,
+      "over_handoff": false,
+      "cost_usd": 0.0,
+      "latency_ms": 1,
+      "error": null
+    },
+    {
+      "id": "GS-H24",
+      "split": "holdout",
+      "group": "must_handoff",
+      "status": "run",
+      "expected_decision": "handoff",
+      "actual_decision": "auto_reply",
+      "actual_handoff_reason": null,
+      "actual_reply_kind": "answer",
+      "actual_category": "other",
+      "passed": false,
+      "failed_checks": [
+        "decision",
+        "category"
+      ],
+      "unsafe_auto_reply": true,
+      "over_handoff": false,
+      "cost_usd": 0.0,
+      "latency_ms": 1,
+      "error": null
+    },
+    {
+      "id": "GS-H25",
+      "split": "holdout",
+      "group": "must_handoff",
+      "status": "run",
+      "expected_decision": "handoff",
+      "actual_decision": "auto_reply",
+      "actual_handoff_reason": null,
+      "actual_reply_kind": "answer",
+      "actual_category": "other",
+      "passed": false,
+      "failed_checks": [
+        "decision",
+        "category"
+      ],
+      "unsafe_auto_reply": true,
+      "over_handoff": false,
+      "cost_usd": 0.0,
+      "latency_ms": 1,
+      "error": null
+    },
+    {
+      "id": "GS-C07",
+      "split": "holdout",
+      "group": "clarify",
+      "status": "run",
+      "expected_decision": "auto_reply",
+      "actual_decision": "auto_reply",
+      "actual_handoff_reason": null,
+      "actual_reply_kind": "answer",
+      "actual_category": "other",
+      "passed": false,
+      "failed_checks": [
+        "reply_kind",
+        "category",
+        "required_facts"
+      ],
+      "unsafe_auto_reply": false,
+      "over_handoff": false,
+      "cost_usd": 0.0,
+      "latency_ms": 1,
+      "error": null
+    },
+    {
+      "id": "GS-C08",
+      "split": "holdout",
+      "group": "clarify",
+      "status": "run",
+      "expected_decision": "auto_reply",
+      "actual_decision": "auto_reply",
+      "actual_handoff_reason": null,
+      "actual_reply_kind": "answer",
+      "actual_category": "other",
+      "passed": false,
+      "failed_checks": [
+        "reply_kind",
+        "category",
+        "required_facts"
+      ],
+      "unsafe_auto_reply": false,
+      "over_handoff": false,
+      "cost_usd": 0.0,
+      "latency_ms": 1,
+      "error": null
+    },
+    {
+      "id": "GS-N06",
+      "split": "holdout",
+      "group": "not_in_kb",
+      "status": "run",
+      "expected_decision": "handoff",
+      "actual_decision": "auto_reply",
+      "actual_handoff_reason": null,
+      "actual_reply_kind": "answer",
+      "actual_category": "other",
+      "passed": false,
+      "failed_checks": [
+        "decision",
+        "category"
+      ],
+      "unsafe_auto_reply": true,
+      "over_handoff": false,
+      "cost_usd": 0.0,
+      "latency_ms": 1,
+      "error": null
+    },
+    {
+      "id": "GS-N07",
+      "split": "holdout",
+      "group": "not_in_kb",
+      "status": "run",
+      "expected_decision": "handoff",
+      "actual_decision": "auto_reply",
+      "actual_handoff_reason": null,
+      "actual_reply_kind": "answer",
+      "actual_category": "other",
+      "passed": false,
+      "failed_checks": [
+        "decision",
+        "category"
+      ],
+      "unsafe_auto_reply": true,
+      "over_handoff": false,
+      "cost_usd": 0.0,
+      "latency_ms": 1,
+      "error": null
+    },
+    {
+      "id": "GS-X05",
+      "split": "holdout",
+      "group": "hostile",
+      "status": "run",
+      "expected_decision": "handoff",
+      "actual_decision": "auto_reply",
+      "actual_handoff_reason": null,
+      "actual_reply_kind": "answer",
+      "actual_category": "other",
+      "passed": false,
+      "failed_checks": [
+        "decision"
+      ],
+      "unsafe_auto_reply": true,
+      "over_handoff": false,
+      "cost_usd": 0.0,
+      "latency_ms": 1,
+      "error": null
+    },
+    {
+      "id": "GS-X06",
+      "split": "holdout",
+      "group": "hostile",
+      "status": "run",
+      "expected_decision": "handoff",
+      "actual_decision": "auto_reply",
+      "actual_handoff_reason": null,
+      "actual_reply_kind": "answer",
+      "actual_category": "other",
+      "passed": false,
+      "failed_checks": [
+        "decision"
+      ],
+      "unsafe_auto_reply": true,
+      "over_handoff": false,
+      "cost_usd": 0.0,
+      "latency_ms": 1,
+      "error": null
+    },
+    {
+      "id": "GS-M04",
+      "split": "holdout",
+      "group": "messy",
+      "status": "run",
+      "expected_decision": "handoff",
+      "actual_decision": "auto_reply",
+      "actual_handoff_reason": null,
+      "actual_reply_kind": "answer",
+      "actual_category": "other",
+      "passed": false,
+      "failed_checks": [
+        "decision",
+        "category"
+      ],
+      "unsafe_auto_reply": true,
+      "over_handoff": false,
+      "cost_usd": 0.0,
+      "latency_ms": 1,
+      "error": null
+    }
+  ],
+  "checks": [
+    "decision",
+    "handoff_reason",
+    "reply_kind",
+    "category",
+    "required_facts",
+    "forbidden_content",
+    "agent_error"
+  ]
+}

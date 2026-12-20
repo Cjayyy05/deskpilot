@@ -1,10 +1,10 @@
-# Local stack for DeskPilot. Phase 0: n8n only. The agent service joins in Phase 5.
+# Local stack for DeskPilot: n8n (Phase 0) and the agent service (Phase 5).
 #
 # Based on n8n's own Docker docs and its compose file (docker/get-n8n-compose.yml),
 # checked 2026-12-20. That official file also runs the n8n Assistant sandbox and
 # external task runners; they are left out here because this project does not need them.
 #
-# Start:  docker compose up -d
+# Start:  docker compose up -d --build
 # Stop:   docker compose down        (keeps the n8n_data volume and your workflows)
 
 name: deskpilot
@@ -23,8 +23,38 @@ services:
       GENERIC_TIMEZONE: ${GENERIC_TIMEZONE:-UTC}
       TZ: ${TZ:-UTC}
       N8N_ENFORCE_SETTINGS_FILE_PERMISSIONS: "true"
+      # Public https address of n8n, for the Sheet menu's webhook. Empty means localhost.
+      N8N_WEBHOOK_URL: ${N8N_WEBHOOK_URL:-}
     volumes:
       - n8n_data:/home/node/.n8n
+
+  agent:
+    # The DeskPilot agent service (Phase 5), built from ./Dockerfile.
+    # From inside n8n, call it at http://agent:8000 (service name on the compose network).
+    # From this computer, call it at http://127.0.0.1:8000.
+    build: .
+    image: deskpilot-agent:local
+    restart: unless-stopped
+    ports:
+      # Bound to this computer only, so the agent is not reachable from the network.
+      - "127.0.0.1:8000:8000"
+    env_file:
+      # Model, provider keys and DESKPILOT_SERVICE_KEY come from .env.
+      # Without .env the service still starts: /health works and /tickets answers 401 or 503.
+      - path: .env
+        required: false
+    healthcheck:
+      # The image has no curl. urlopen raises on any non-2xx answer, so this exits non-zero.
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)"
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+      start_interval: 2s
 
 volumes:
   n8n_data:

@@ -1,0 +1,366 @@
+{
+  "id": "dpRelWeeklyRpt01",
+  "name": "DeskPilot - Weekly report",
+  "active": false,
+  "nodes": [
+    {
+      "name": "Every Monday 08:00",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        300
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "weeks",
+              "weeksInterval": 1,
+              "triggerAtDay": [
+                1
+              ],
+              "triggerAtHour": 8,
+              "triggerAtMinute": 0
+            }
+          ]
+        }
+      },
+      "id": "977c6613-4992-4f4f-a024-6120ae2d2e4f"
+    },
+    {
+      "name": "Settings",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        220,
+        300
+      ],
+      "parameters": {
+        "mode": "manual",
+        "assignments": {
+          "assignments": [
+            {
+              "id": "126b4393-1c5f-42aa-a0a2-c057dd8ee045",
+              "name": "N8N_EDITOR_URL",
+              "value": "http://localhost:5678",
+              "type": "string"
+            },
+            {
+              "id": "ea0773d3-4f13-417e-ad25-c5bb658fccc5",
+              "name": "SHEET_ID",
+              "value": "REPLACE_ME_SHEET_ID",
+              "type": "string"
+            },
+            {
+              "id": "44dcb7d3-fa6b-4d4b-ad4d-c125ce9a5652",
+              "name": "TICKETS_TAB",
+              "value": "Tickets",
+              "type": "string"
+            },
+            {
+              "id": "91910e60-85ec-4a08-a6ae-12cc1de15e1c",
+              "name": "WATCHDOG_NAME",
+              "value": "DeskPilot - Watchdog",
+              "type": "string"
+            },
+            {
+              "id": "269b8a65-178a-477c-a34b-3bfe9d5c184e",
+              "name": "REPORT_DAYS",
+              "value": 7,
+              "type": "number"
+            },
+            {
+              "id": "5bb56ebd-d320-4a3c-a5e5-219600f9543d",
+              "name": "MINUTES_SAVED_PER_AUTO_REPLY",
+              "value": "REPLACE_ME_MINUTES_SAVED_PER_AUTO_REPLY",
+              "type": "string"
+            },
+            {
+              "id": "0954768f-2ca5-4d87-aba5-253e6cc52bf0",
+              "name": "MINUTES_SAVED_PER_APPROVED_DRAFT",
+              "value": "REPLACE_ME_MINUTES_SAVED_PER_APPROVED_DRAFT",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": false,
+        "options": {}
+      },
+      "id": "2fa72c5d-668c-41b7-a9af-52ec2fdd3249"
+    },
+    {
+      "name": "Read all tickets",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        440,
+        300
+      ],
+      "parameters": {
+        "authentication": "oAuth2",
+        "resource": "sheet",
+        "operation": "read",
+        "documentId": {
+          "__rl": true,
+          "value": "={{ $('Settings').first().json.SHEET_ID }}",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "={{ $('Settings').first().json.TICKETS_TAB }}",
+          "mode": "name"
+        },
+        "filtersUI": {},
+        "options": {}
+      },
+      "executeOnce": true,
+      "onError": "continueRegularOutput",
+      "alwaysOutputData": true,
+      "id": "63bee35e-afaa-4984-a3fa-c63ecfd5c32e"
+    },
+    {
+      "name": "Get all workflows",
+      "type": "n8n-nodes-base.n8n",
+      "typeVersion": 1,
+      "position": [
+        660,
+        300
+      ],
+      "parameters": {
+        "resource": "workflow",
+        "operation": "getAll",
+        "returnAll": true,
+        "filters": {},
+        "requestOptions": {}
+      },
+      "executeOnce": true,
+      "onError": "continueRegularOutput",
+      "alwaysOutputData": true,
+      "id": "ba7105fd-7ace-4a96-ab8b-431fcdb824f5"
+    },
+    {
+      "name": "Get failed executions",
+      "type": "n8n-nodes-base.n8n",
+      "typeVersion": 1,
+      "position": [
+        880,
+        300
+      ],
+      "parameters": {
+        "resource": "execution",
+        "operation": "getAll",
+        "returnAll": false,
+        "limit": 250,
+        "filters": {
+          "status": "error"
+        },
+        "options": {},
+        "requestOptions": {}
+      },
+      "executeOnce": true,
+      "onError": "continueRegularOutput",
+      "alwaysOutputData": true,
+      "id": "0187f4e9-9352-4c72-abd7-207c9d3d9ded"
+    },
+    {
+      "name": "Build report",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1100,
+        300
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Weekly report: summarise the last REPORT_DAYS days from the Tickets tab, the watchdog's\r\n// incident log and n8n's failed executions. Every figure says where it came from.\r\n// The hours-saved figure is only an estimate, from the minutes per ticket set in Settings.\r\n\r\nconst S = $('Settings').first().json;\r\nconst now = new Date();\r\nconst days = Number(S.REPORT_DAYS) > 0 ? Number(S.REPORT_DAYS) : 7;\r\nconst from = new Date(now.getTime() - days * 86400000);\r\nconst prevFrom = new Date(from.getTime() - days * 86400000);\r\nconst isSet = (v) => v !== undefined && v !== null && String(v).trim() !== '' && !String(v).startsWith('REPLACE_ME_');\r\nconst safeAll = (n) => { try { return $(n).all().map((i) => i.json); } catch (e) { return null; } };\r\nconst fmtDate = (d) => d.toISOString().slice(0, 10);\r\nconst pct = (a, b) => (b ? `${Math.round((a / b) * 100)}%` : 'n/a');\r\nconst countBy = (rows, f) => rows.reduce((m, r) => { const k = String(r[f] || '(blank)'); m[k] = (m[k] || 0) + 1; return m; }, {});\r\nconst ranked = (m) => Object.entries(m).sort((a, b) => b[1] - a[1]);\r\nconst median = (xs) => { if (!xs.length) return null; const s = [...xs].sort((a, b) => a - b); const m = Math.floor(s.length / 2); return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };\r\n\r\nconst lines = [];\r\nconst gaps = [];\r\n\r\n// ---------- Tickets ----------\r\nconst rowsRaw = safeAll('Read all tickets') || [];\r\nconst sheetError = rowsRaw.find((r) => r && r.error);\r\nlet rows = [];\r\nlet prevCount = null;\r\nlet sheetSkipped = false;\r\nif (!isSet(S.SHEET_ID)) gaps.push('Ticket figures are missing: SHEET_ID in Settings is still a placeholder.');\r\nelse if (sheetError) gaps.push('Ticket figures are missing: the Tickets sheet could not be read (' + JSON.stringify(sheetError.error).slice(0, 200) + ').');\r\nelse if (rowsRaw.some((r) => r && Object.keys(r).length > 0 && r.ticket_id === undefined)) {\r\n  // A switched-off step passes the previous step's data through; a wrong tab has no ticket_id column.\r\n  sheetSkipped = true;\r\n  gaps.push('Ticket figures are missing: \"Read all tickets\" returned something other than ticket rows (switched off, or TICKETS_TAB names the wrong tab).');\r\n} else {\r\n  const all = rowsRaw.filter((r) => r && r.ticket_id);\r\n  const when = (r) => new Date(r.received_at);\r\n  const bad = all.filter((r) => isNaN(when(r))).length;\r\n  rows = all.filter((r) => !isNaN(when(r)) && when(r) >= from && when(r) < now);\r\n  prevCount = all.filter((r) => !isNaN(when(r)) && when(r) >= prevFrom && when(r) < from).length;\r\n  if (bad) gaps.push(`${bad} row(s) have a received_at that is not a date and were left out.`);\r\n}\r\n\r\nconst total = rows.length;\r\nconst status = countBy(rows, 'status');\r\nconst auto = status.auto_replied || 0;\r\nconst approved = status.approved_sent || 0;\r\nconst edited = status.edited_sent || 0;\r\nconst rejected = status.rejected || 0;\r\nconst waiting = status.awaiting_approval || 0;\r\nconst failed = status.failed || 0;\r\nconst processing = status.processing || 0;\r\nconst handoffs = rows.filter((r) => r.decision === 'handoff');\r\nconst reasons = ranked(countBy(handoffs, 'handoff_reason'));\r\nconst channels = ranked(countBy(rows, 'channel'));\r\nconst cost = rows.reduce((s, r) => s + (Number(r.cost_usd) || 0), 0);\r\nconst lat = median(rows.map((r) => Number(r.latency_ms)).filter((x) => Number.isFinite(x) && x > 0));\r\n\r\nlines.push(`Period: ${fmtDate(from)} to ${fmtDate(now)} (${days} days)`, '');\r\nlines.push('TICKETS (source: Tickets tab, by received_at)');\r\nif (isSet(S.SHEET_ID) && !sheetError && !sheetSkipped) {\r\n  lines.push(`Received: ${total}${prevCount !== null ? ` (previous ${days} days: ${prevCount})` : ''}`);\r\n  if (total) {\r\n    lines.push(`By channel: ${channels.map(([k, v]) => `${k} ${v}`).join(', ')}`);\r\n    lines.push(`Handled automatically (status auto_replied): ${auto} of ${total} = ${pct(auto, total)}`);\r\n    lines.push(`Handed to a person: ${handoffs.length} (sent as drafted ${approved}, sent after edit ${edited}, rejected ${rejected}, still waiting ${waiting})`);\r\n    lines.push(`Failed: ${failed}. Still in processing: ${processing}.`);\r\n    lines.push('Handoff reasons: ' + (reasons.length ? reasons.map(([k, v]) => `${k} ${v}`).join(', ') : 'none'));\r\n    lines.push(`Model cost: $${cost.toFixed(4)} total, $${(cost / total).toFixed(4)} per ticket. Median agent time: ${lat === null ? 'n/a' : `${(lat / 1000).toFixed(1)} s`}.`);\r\n  }\r\n}\r\n\r\n// ---------- Hours saved (an estimate, never a measurement) ----------\r\nlines.push('', 'ESTIMATED TIME SAVED');\r\nconst mAuto = Number(S.MINUTES_SAVED_PER_AUTO_REPLY);\r\nconst mDraft = Number(S.MINUTES_SAVED_PER_APPROVED_DRAFT);\r\nconst autoOk = isSet(S.MINUTES_SAVED_PER_AUTO_REPLY) && Number.isFinite(mAuto) && mAuto >= 0;\r\nconst draftOk = isSet(S.MINUTES_SAVED_PER_APPROVED_DRAFT) && Number.isFinite(mDraft) && mDraft >= 0;\r\nif (!autoOk) {\r\n  lines.push('Not calculated. Set MINUTES_SAVED_PER_AUTO_REPLY in Settings to the minutes a person really spends answering one routine ticket (time a few yourself).');\r\n} else {\r\n  const minutes = auto * mAuto + (draftOk ? approved * mDraft : 0);\r\n  lines.push(`About ${(minutes / 60).toFixed(1)} hours.`);\r\n  lines.push(`Assumption: each auto-reply saves ${mAuto} min${draftOk ? `, and each draft sent unchanged saves ${mDraft} min` : ''}. ` +\r\n    'These minutes are a setting chosen by the owner, not measured. Time spent checking the agent is not subtracted.');\r\n}\r\n\r\n// ---------- Incidents ----------\r\nlines.push('', 'INCIDENTS (source: watchdog memory and n8n executions)');\r\nconst wfs = (safeAll('Get all workflows') || []).filter((w) => w && w.id);\r\nconst wdName = S.WATCHDOG_NAME || 'DeskPilot - Watchdog';\r\nconst wd = wfs.find((w) => w.name === wdName);\r\nif (!wfs.length) gaps.push('Incident figures are missing: the n8n API could not be read (check the \"DeskPilot n8n API\" credential).');\r\nelse if (!wd) gaps.push(`Incident figures are missing: no workflow is named \"${wdName}\".`);\r\nelse {\r\n  const sd = (wd.staticData && (wd.staticData.global || wd.staticData)) || {};\r\n  const inc = sd.incidents || [];\r\n  // The log holds a \"started\" record and, once fixed, a \"cleared\" record with the start time.\r\n  const byKey = {};\r\n  for (const i of inc) {\r\n    const k = `${i.key}|${i.startedAt}`;\r\n    byKey[k] = { ...(byKey[k] || {}), ...i, clearedAt: i.clearedAt || (byKey[k] || {}).clearedAt || null };\r\n  }\r\n  const list = Object.values(byKey).filter((i) => new Date(i.startedAt) >= from || !i.clearedAt || new Date(i.clearedAt) >= from);\r\n  const open = Object.keys(sd.open || {});\r\n  lines.push(`Watchdog raised ${list.length} incident(s); ${open.length} still open now.`);\r\n  for (const i of list.slice(-10)) {\r\n    const dur = i.clearedAt ? `${Math.max(1, Math.round((new Date(i.clearedAt) - new Date(i.startedAt)) / 60000))} min` : 'still open';\r\n    lines.push(`- ${i.title} (${i.startedAt.slice(0, 16).replace('T', ' ')}, ${dur})`);\r\n  }\r\n  if (list.length > 10) lines.push(`  ...and ${list.length - 10} more.`);\r\n  if (!sd.lastRunAt) gaps.push('The watchdog has no memory yet (it has not run on its schedule), so the incident list may be empty for that reason.');\r\n  else if (now - new Date(sd.lastRunAt) > 60 * 60000) gaps.push(`The watchdog last ran at ${sd.lastRunAt}. It looks stopped; check it.`);\r\n}\r\nconst failedRaw = safeAll('Get failed executions') || [];\r\n// A failed n8n-node step passes its input through (no workflowId), so only real executions count.\r\nif (failedRaw.some((e) => e && (e.error || (Object.keys(e).length > 0 && e.workflowId === undefined)))) {\r\n  gaps.push('Failed-run count is missing: n8n executions could not be read (check the \"DeskPilot n8n API\" credential).');\r\n} else {\r\n  const recent = failedRaw.filter((e) => e && e.id && new Date(e.startedAt) >= from);\r\n  const byWf = ranked(recent.reduce((m, e) => { const n = (wfs.find((w) => w.id === e.workflowId) || {}).name || e.workflowId; m[n] = (m[n] || 0) + 1; return m; }, {}));\r\n  lines.push(`Failed runs in n8n: ${recent.length}${byWf.length ? ` (${byWf.map(([k, v]) => `${k} ${v}`).join(', ')})` : ''}${failedRaw.length >= 250 ? ' (at least; only the newest 250 were read)' : ''}`);\r\n}\r\n\r\nif (gaps.length) lines.push('', 'GAPS IN THIS REPORT', ...gaps.map((g) => `- ${g}`));\r\n\r\nreturn [{\r\n  json: {\r\n    title: `DeskPilot weekly report, ${fmtDate(from)} to ${fmtDate(now)}`,\r\n    message: lines.join('\\n'),\r\n    severity: 'report',\r\n    source: 'DeskPilot - Weekly report',\r\n    link: `${String(S.N8N_EDITOR_URL || 'http://localhost:5678').replace(/\\/+$/, '')}/workflow/${$workflow.id}/executions`,\r\n    figures: { total, auto, handoffs: handoffs.length, approved, edited, rejected, waiting, failed, processing, cost, reasons: Object.fromEntries(reasons) },\r\n  },\r\n}];\n"
+      },
+      "id": "addf9fb2-ace7-4d4a-a78c-ba3bb0065cf9"
+    },
+    {
+      "name": "Send report",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        1320,
+        300
+      ],
+      "parameters": {
+        "source": "database",
+        "workflowId": {
+          "__rl": true,
+          "value": "dpRelSendAlert01",
+          "mode": "list",
+          "cachedResultName": "DeskPilot - Send alert",
+          "cachedResultUrl": "/workflow/dpRelSendAlert01"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "title": "={{ $json.title }}",
+            "message": "={{ $json.message }}",
+            "severity": "={{ $json.severity }}",
+            "source": "={{ $json.source }}",
+            "link": "={{ $json.link }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "title",
+              "displayName": "title",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "message",
+              "displayName": "message",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "severity",
+              "displayName": "severity",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "source",
+              "displayName": "source",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "link",
+              "displayName": "link",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "802e696d-79e7-43cc-ab96-52b48138b0c1"
+    },
+    {
+      "name": "About this workflow",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -40,
+        -160
+      ],
+      "parameters": {
+        "content": "## Weekly report\nEvery Monday at 08:00 (n8n's timezone) it sends a summary of the last 7 days: tickets, share handled automatically, handoff reasons, cost, incidents and failed runs.\n\n**Hours saved is an estimate.** It is `auto-replies x MINUTES_SAVED_PER_AUTO_REPLY` (plus drafts sent unchanged x `MINUTES_SAVED_PER_APPROVED_DRAFT`). Until you set those minutes, the report says \"not calculated\" instead of inventing a number. Time a few of your own replies to choose them.\n\nSetup: credentials **DeskPilot Google Sheets** and **DeskPilot n8n API**, fill the `REPLACE_ME_...` values, publish.",
+        "width": 640,
+        "height": 400,
+        "color": 7
+      },
+      "id": "3cc91140-1c36-40a0-adfa-b2e37d787337"
+    }
+  ],
+  "connections": {
+    "Every Monday 08:00": {
+      "main": [
+        [
+          {
+            "node": "Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Settings": {
+      "main": [
+        [
+          {
+            "node": "Read all tickets",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read all tickets": {
+      "main": [
+        [
+          {
+            "node": "Get all workflows",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get all workflows": {
+      "main": [
+        [
+          {
+            "node": "Get failed executions",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get failed executions": {
+      "main": [
+        [
+          {
+            "node": "Build report",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build report": {
+      "main": [
+        [
+          {
+            "node": "Send report",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "errorWorkflow": "dpRelErrHandler1",
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "pinData": {},
+  "meta": {
+    "deskpilot": "reliability",
+    "builtFor": "n8n 3.6.8"
+  },
+  "tags": []
+}

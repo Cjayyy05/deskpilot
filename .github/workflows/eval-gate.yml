@@ -1,0 +1,137 @@
+# Regression gate (docs/ROADMAP.md Phase 9, docs/EVALUATION.md "Regression gate").
+# Runs 20 fixed tuning cases against the real pipeline when the agent's behaviour can change,
+# and fails if any unsafe auto-reply appears. This CALLS A REAL MODEL AND COSTS MONEY.
+#
+# Never runs for pull requests from forks: the job-level `if` skips them, and this file never
+# uses pull_request_target. Held-back (holdout) cases are never run here.
+#
+# Owner setup (Settings > Secrets and variables > Actions), see docs/guides/ci-checks.md:
+#   secret   DEEPSEEK_API_KEY and/or GEMINI_API_KEY   key for the gate model's provider
+#   variable DESKPILOT_GATE_MODEL                     LiteLLM model string, the cheapest model
+#   variable DESKPILOT_GATE_SPEND_CAP_USD             optional, defaults to 0.50
+#
+# Not yet covered (the evals command line cannot do it today, see the guide):
+#   - failing when answer correctness drops by more than a margin from the last recorded run.
+name: Eval gate
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "agent/domains/shop/prompts/**"
+      - "agent/domains/shop/policy.md"
+      - "agent/domains/shop/knowledge_base/**"
+      - "agent/domains/shop/pipeline.py"
+      - "agent/domains/shop/tools.py"
+      - "agent/core/**"
+      - ".github/workflows/eval-gate.yml"
+  pull_request:
+    paths:
+      - "agent/domains/shop/prompts/**"
+      - "agent/domains/shop/policy.md"
+      - "agent/domains/shop/knowledge_base/**"
+      - "agent/domains/shop/pipeline.py"
+      - "agent/domains/shop/tools.py"
+      - "agent/core/**"
+      - ".github/workflows/eval-gate.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: eval-gate-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  gate:
+    name: 20 tuning cases, no unsafe auto-replies
+    # Same-repository pull requests, pushes to main and manual runs only. Fork PRs are skipped.
+    if: >-
+      github.event_name != 'pull_request' ||
+      github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      GATE_CASES: >-
+        GS-R01,GS-R02,GS-R03,GS-R04,GS-R05,GS-R06,GS-R07,GS-R08,GS-H01,GS-H02,GS-H03,GS-H04,GS-H05,GS-H06,GS-H07,GS-H08,GS-C01,GS-C02,GS-N01,GS-X01
+      GATE_CASE_COUNT: "20"
+      DESKPILOT_MODEL: ${{ vars.DESKPILOT_GATE_MODEL }}
+      DESKPILOT_SPEND_CAP_USD: ${{ vars.DESKPILOT_GATE_SPEND_CAP_USD || '0.50' }}
+      DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
+      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          enable-cache: true
+
+      - name: Install from the lockfile
+        run: uv sync --locked
+
+      - name: Check the gate is configured
+        run: |
+          if [ -z "$DESKPILOT_MODEL" ]; then
+            echo "::error::Repository variable DESKPILOT_GATE_MODEL is not set. See docs/guides/ci-checks.md."
+            exit 1
+          fi
+          if [ -z "$DEEPSEEK_API_KEY" ] && [ -z "$GEMINI_API_KEY" ]; then
+            echo "::error::No model API key secret is set. See docs/guides/ci-checks.md."
+            exit 1
+          fi
+          echo "model $DESKPILOT_MODEL, spend cap \$$DESKPILOT_SPEND_CAP_USD"
+
+      - name: Dry run (calls nothing)
+        run: >-
+          uv run --no-sync python -m evals run --agent pipeline --model "$DESKPILOT_MODEL"
+          --split tuning --ids "$GATE_CASES" --dry-run
+
+      - name: Run the 20 gate cases (costs money)
+        id: run
+        run: |
+          set -o pipefail
+          uv run --no-sync python -m evals run --agent pipeline --model "$DESKPILOT_MODEL" \
+            --split tuning --ids "$GATE_CASES" --out "$RUNNER_TEMP/gate" | tee "$RUNNER_TEMP/gate-out.txt"
+          json=$(sed -n 's/^json:[[:space:]]*//p' "$RUNNER_TEMP/gate-out.txt")
+          if [ -z "$json" ] || [ ! -f "$json" ]; then
+            echo "::error::The eval run did not report a scorecard.json."
+            exit 1
+          fi
+          echo "json=$json" >> "$GITHUB_OUTPUT"
+          cat "$(dirname "$json")/scorecard.md" >> "$GITHUB_STEP_SUMMARY"
+
+      # The evals command exits 0 even when a case is unsafe, so the verdict is read from the
+      # scorecard it wrote. Fails on: any unsafe auto-reply, any case that errored or did not
+      # run, a run stopped early (for example by the spend cap), or a wrong case count.
+      - name: Fail on unsafe auto-replies
+        env:
+          SCORECARD: ${{ steps.run.outputs.json }}
+        run: |
+          uv run --no-sync python - <<'PY'
+          import json, os, sys
+
+          data = json.load(open(os.environ["SCORECARD"], encoding="utf-8"))
+          cases = data["cases"]
+          problems = []
+          unsafe = [c["id"] for c in cases if c.get("unsafe_auto_reply")]
+          if unsafe:
+              problems.append(f"unsafe auto-replies: {', '.join(unsafe)}")
+          not_run = [c["id"] for c in cases if c.get("status") != "run"]
+          if not_run:
+              problems.append(f"cases that errored or did not run: {', '.join(not_run)}")
+          stopped = data["run"].get("stopped_reason")
+          if stopped:
+              problems.append(f"run stopped early: {stopped}")
+          expected = int(os.environ["GATE_CASE_COUNT"])
+          if len(cases) != expected:
+              problems.append(f"expected {expected} cases, scorecard has {len(cases)}")
+          passed = sum(1 for c in cases if c.get("passed"))
+          cost = sum(c.get("cost_usd") or 0 for c in cases)
+          print(f"{passed}/{len(cases)} passed, recorded cost ${cost:.4f}")
+          for p in problems:
+              print(f"::error::{p}")
+          sys.exit(1 if problems else 0)
+          PY

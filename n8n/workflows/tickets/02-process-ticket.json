@@ -1,0 +1,2119 @@
+{
+  "id": "dpProcessTicket1",
+  "name": "DeskPilot - Process ticket",
+  "nodes": [
+    {
+      "parameters": {
+        "inputSource": "passthrough"
+      },
+      "id": "540cdafc-0e1a-561b-afc6-a12562a9ba6a",
+      "name": "When called by an intake workflow",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        240,
+        400
+      ]
+    },
+    {
+      "parameters": {
+        "source": "database",
+        "workflowId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "dpSettings000001",
+          "cachedResultName": "DeskPilot - Settings"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "4686b5d7-1fe6-5317-a43e-c98005991f1d",
+      "name": "Load settings",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.4,
+      "position": [
+        480,
+        400
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Checks what the intake workflow sent, gives a new ticket its ID, and builds the\n// TicketInput for the agent service (agent/core/types.py).\nconst input = $('When called by an intake workflow').first().json;\nconst settings = $('Load settings').first().json;\nconst CHANNELS = ['web_form', 'chat', 'email'];\nconst EMAIL = /^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$/;\nconst mode = input.mode === 'retry' ? 'retry' : 'new';\nconst problems = [];\nif (!CHANNELS.includes(input.channel)) {\n  problems.push(`channel must be one of ${CHANNELS.join(', ')}, got \"${input.channel}\"`);\n}\nconst messages = Array.isArray(input.messages) ? input.messages : [];\nif (messages.length === 0) problems.push('messages is empty');\nconst badMessage = messages.some(\n  (m) => !m || !['user', 'assistant'].includes(m.role) || typeof m.content !== 'string' || !m.content.trim()\n);\nif (badMessage) problems.push('every message needs role \"user\" or \"assistant\" and some text');\nif (messages.length && messages[messages.length - 1].role !== 'user') {\n  problems.push('the last message must come from the customer');\n}\nif (mode === 'retry' && !String(input.ticket_id ?? '').trim()) problems.push('a retry needs the ticket_id');\nif (problems.length) {\n  throw new Error(\n    `Process ticket got an invalid ticket from \"${input.source_workflow || 'an intake workflow'}\": ${problems.join('; ')}`\n  );\n}\n\nconst cut = (s, n) => {\n  s = String(s ?? '');\n  return s.length > n ? s.slice(0, n - 1) + '…' : s;\n};\nconst email = String(input.customer_email ?? '').trim().toLowerCase();\nconst customerEmail = EMAIL.test(email) ? email : null;\n// New IDs look like T-20261220-000123: the date plus this execution's number.\nconst ticketId =\n  mode === 'retry'\n    ? String(input.ticket_id).trim()\n    : `T-${$now.toFormat('yyyyLLdd')}-${String($execution.id).padStart(6, '0')}`;\nconst subject = String(input.subject ?? '').trim();\nconst customerText = messages[messages.length - 1].content;\n\nreturn [\n  {\n    json: {\n      mode,\n      ticket_id: ticketId,\n      received_at: $now.toFormat('yyyy-LL-dd HH:mm:ss'),\n      channel: input.channel,\n      customer_email: customerEmail,\n      customer_ref: cut(String(input.customer_ref ?? '').trim() || customerEmail || '', 200),\n      subject: cut(subject, 500),\n      message_for_sheet: cut(customerText, 45000),\n      deliver_auto_reply: input.deliver_auto_reply === 'caller' ? 'caller' : 'email',\n      settings,\n      ticket_input: {\n        ticket_id: ticketId,\n        channel: input.channel,\n        customer_email: customerEmail,\n        subject: subject || null,\n        messages: messages.map((m) => ({ role: m.role, content: m.content })),\n      },\n    },\n  },\n];\n"
+      },
+      "id": "5bbaa64a-c305-5d99-a064-45d048b58471",
+      "name": "Prepare ticket",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        720,
+        400
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "expression",
+        "numberOutputs": 2,
+        "output": "={{ $json.mode === 'retry' ? 1 : 0 }}",
+        "looseTypeValidation": false
+      },
+      "id": "092ed4c4-d740-58d9-afcf-755721dc0e06",
+      "name": "New or retry?",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.5,
+      "position": [
+        960,
+        400
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// The first version of the row: written BEFORE the agent is called, so a stuck\n// ticket is visible as \"processing\".\nconst t = $('Prepare ticket').first().json;\nreturn [\n  {\n    json: {\n      ticket_id: t.ticket_id,\n      received_at: t.received_at,\n      channel: t.channel,\n      customer_ref: t.customer_ref,\n      subject: t.subject,\n      message: t.message_for_sheet,\n      status: 'processing',\n    },\n  },\n];\n"
+      },
+      "id": "1cf02113-258c-5a37-ab91-a6b4608941e3",
+      "name": "Row for a new ticket",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1200,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// A failed ticket goes back to \"processing\". The old error text in draft_reply is cleared.\nconst t = $('Prepare ticket').first().json;\nreturn [{ json: { ticket_id: t.ticket_id, status: 'processing', draft_reply: '' } }];\n"
+      },
+      "id": "0f430f3c-9f65-50b6-ae79-cd379f348421",
+      "name": "Row for a retry",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1200,
+        500
+      ]
+    },
+    {
+      "parameters": {
+        "authentication": "oAuth2",
+        "resource": "sheet",
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('Prepare ticket').first().json.settings.SHEET_ID }}"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "={{ $('Prepare ticket').first().json.settings.TICKETS_TAB }}"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "ticket_id",
+              "displayName": "ticket_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "received_at",
+              "displayName": "received_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "channel",
+              "displayName": "channel",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "customer_ref",
+              "displayName": "customer_ref",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "subject",
+              "displayName": "subject",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "message",
+              "displayName": "message",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "category",
+              "displayName": "category",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "decision",
+              "displayName": "decision",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "handoff_reason",
+              "displayName": "handoff_reason",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "draft_reply",
+              "displayName": "draft_reply",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "final_reply",
+              "displayName": "final_reply",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "approver",
+              "displayName": "approver",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "model",
+              "displayName": "model",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "prompt_version",
+              "displayName": "prompt_version",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "input_tokens",
+              "displayName": "input_tokens",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "output_tokens",
+              "displayName": "output_tokens",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "cost_usd",
+              "displayName": "cost_usd",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "latency_ms",
+              "displayName": "latency_ms",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "tools_used",
+              "displayName": "tools_used",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "trace_id",
+              "displayName": "trace_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "sent_at",
+              "displayName": "sent_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {
+          "cellFormat": "RAW",
+          "handlingExtraData": "ignoreIt",
+          "useAppend": true
+        }
+      },
+      "id": "1fc1593f-bc7a-5ec3-a6a6-7a68bcca3054",
+      "name": "Add row (processing)",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1440,
+        300
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": null,
+          "name": "DeskPilot Google Sheets"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "authentication": "oAuth2",
+        "resource": "sheet",
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('Prepare ticket').first().json.settings.SHEET_ID }}"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "={{ $('Prepare ticket').first().json.settings.TICKETS_TAB }}"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [
+            "ticket_id"
+          ],
+          "schema": [
+            {
+              "id": "ticket_id",
+              "displayName": "ticket_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "received_at",
+              "displayName": "received_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "channel",
+              "displayName": "channel",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "customer_ref",
+              "displayName": "customer_ref",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "subject",
+              "displayName": "subject",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "message",
+              "displayName": "message",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "category",
+              "displayName": "category",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "decision",
+              "displayName": "decision",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "handoff_reason",
+              "displayName": "handoff_reason",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "draft_reply",
+              "displayName": "draft_reply",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "final_reply",
+              "displayName": "final_reply",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "approver",
+              "displayName": "approver",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "model",
+              "displayName": "model",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "prompt_version",
+              "displayName": "prompt_version",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "input_tokens",
+              "displayName": "input_tokens",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "output_tokens",
+              "displayName": "output_tokens",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "cost_usd",
+              "displayName": "cost_usd",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "latency_ms",
+              "displayName": "latency_ms",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "tools_used",
+              "displayName": "tools_used",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "trace_id",
+              "displayName": "trace_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "sent_at",
+              "displayName": "sent_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {
+          "cellFormat": "RAW",
+          "handlingExtraData": "ignoreIt"
+        }
+      },
+      "id": "184c7f03-15b4-509b-a7a7-2271ca2ff94e",
+      "name": "Reset row (processing)",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1440,
+        500
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": null,
+          "name": "DeskPilot Google Sheets"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Prepare ticket').first().json.settings.AGENT_URL }}/tickets",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($('Prepare ticket').first().json.ticket_input) }}",
+        "options": {
+          "timeout": "={{ $('Prepare ticket').first().json.settings.AGENT_TIMEOUT_MS }}",
+          "redirect": {
+            "redirect": {
+              "followRedirects": false
+            }
+          },
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true,
+              "responseFormat": "text",
+              "outputPropertyName": "body"
+            }
+          }
+        }
+      },
+      "id": "2032f823-cc77-556b-a05a-25ef2c6ba8f1",
+      "name": "Call agent",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        1680,
+        400
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": null,
+          "name": "DeskPilot service key"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Turns whatever the agent service did into one of three outcomes:\n// failed (with a reason), handoff, or auto_reply. Never throws.\nconst t = $('Prepare ticket').first().json;\nconst r = $input.first().json;\nconst ENUM = {\n  decision: ['auto_reply', 'handoff'],\n  reply_kind: ['answer', 'clarifying_question'],\n  handoff_reason: [\n    'refund_or_money', 'legal_or_safety', 'privacy_request', 'angry_or_abusive', 'asks_for_human',\n    'not_grounded', 'needs_write_action', 'tool_error', 'cannot_identify', 'injection_suspected',\n  ],\n  category: [\n    'order_status', 'shipping', 'returns', 'refunds', 'order_change', 'product_question',\n    'warranty', 'payment', 'account_privacy', 'complaint', 'other',\n  ],\n};\nconst short = (s, n = 300) => {\n  s = String(s ?? '').replace(/\\s+/g, ' ').trim();\n  return s.length > n ? s.slice(0, n - 1) + '…' : s;\n};\nconst fail = (reason) => [{ json: { outcome: 'failed', reason } }];\n\nconst status = Number(r.statusCode);\nif (!status) {\n  // No HTTP answer at all: refused connection, unknown host or timeout.\n  const msg = short(r.error?.message || r.error || r.message || JSON.stringify(r));\n  if (/timeout|timed out|ETIMEDOUT|ECONNABORTED/i.test(msg)) {\n    return fail(`The agent service did not answer within ${t.settings.AGENT_TIMEOUT_MS} ms. ${msg}`);\n  }\n  return fail(`Could not reach the agent service at ${t.settings.AGENT_URL}. ${msg}`);\n}\n\nconst raw = r.body ?? r.data ?? '';\nlet body = raw;\nif (typeof raw === 'string') {\n  try {\n    body = raw ? JSON.parse(raw) : null;\n  } catch (e) {\n    body = null;\n  }\n}\nconst said = body && typeof body === 'object' ? body.error ?? body.detail ?? body.message : raw;\nconst saidText = short(typeof said === 'string' ? said : JSON.stringify(said ?? ''));\n\nif (status !== 200) {\n  const why =\n    {\n      401: 'The agent service refused the key (401). Check that the \"DeskPilot service key\" credential in n8n holds the same value as DESKPILOT_SERVICE_KEY in .env.',\n      422: 'The agent service said the ticket is not valid (422). This points to a bug in the intake workflow.',\n      500: 'The agent pipeline failed on this ticket (500). See the agent service log.',\n      503: 'The agent service is running but cannot take tickets (503), for example because no model is set.',\n    }[status] || `The agent service answered with HTTP ${status}.`;\n  return fail(`${why} It said: ${saidText || '(nothing)'}`);\n}\nif (!body || typeof body !== 'object') {\n  return fail(`The agent service answered 200, but the body was not JSON: ${saidText}`);\n}\n\nconst problems = [];\nif (body.ticket_id !== t.ticket_id) problems.push(`ticket_id is \"${body.ticket_id}\", expected \"${t.ticket_id}\"`);\nif (!ENUM.decision.includes(body.decision)) problems.push(`decision \"${body.decision}\" is not allowed`);\nif (!ENUM.category.includes(body.category)) problems.push(`category \"${body.category}\" is not allowed`);\nif (typeof body.reply !== 'string') problems.push('reply is missing');\nif (body.decision === 'handoff' && !ENUM.handoff_reason.includes(body.handoff_reason)) {\n  problems.push(`handoff_reason \"${body.handoff_reason}\" is not allowed`);\n}\nif (body.decision === 'auto_reply') {\n  if (body.handoff_reason != null) problems.push('an auto_reply must not have a handoff_reason');\n  if (!ENUM.reply_kind.includes(body.reply_kind)) problems.push(`reply_kind \"${body.reply_kind}\" is not allowed`);\n  if (!String(body.reply ?? '').trim()) problems.push('an auto_reply needs reply text');\n}\nif (problems.length) {\n  return fail(`The agent service answered 200, but the result is not a valid TicketResult: ${problems.join('; ')}`);\n}\nif (body.decision === 'auto_reply' && t.deliver_auto_reply === 'email' && !t.customer_email) {\n  return fail('The agent wrote an auto-reply, but this ticket has no valid customer email address to send it to.');\n}\nreturn [{ json: { outcome: body.decision, result: body } }];\n"
+      },
+      "id": "befd6c26-73a8-5333-a78b-9b063c3df658",
+      "name": "Check agent answer",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1920,
+        400
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "expression",
+        "numberOutputs": 3,
+        "output": "={{ ({ failed: 0, handoff: 1, auto_reply: 2 })[$json.outcome] }}",
+        "looseTypeValidation": false
+      },
+      "id": "5c08347e-0959-583f-a627-8c29ca5a0864",
+      "name": "Route by outcome",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.5,
+      "position": [
+        2160,
+        400
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Reached when the agent call failed, or when sending the auto-reply failed.\n// The reason goes in draft_reply, because the Tickets tab has no error column.\nconst t = $('Prepare ticket').first().json;\nconst check = $('Check agent answer').first().json;\nconst short = (s, n = 400) => {\n  s = String(s ?? '').replace(/\\s+/g, ' ').trim();\n  return s.length > n ? s.slice(0, n - 1) + '…' : s;\n};\nlet reason;\nif (check.outcome === 'failed') {\n  reason = check.reason;\n} else {\n  const e = $input.first().json;\n  reason = `The agent wrote an auto-reply, but sending it failed, so the customer got nothing. ${short(\n    e.error?.message || e.error || e.message || JSON.stringify(e)\n  )}`;\n}\nconst when = $now.toFormat('yyyy-LL-dd HH:mm:ss');\nreturn [\n  {\n    json: {\n      ticket_id: t.ticket_id,\n      status: 'failed',\n      draft_reply: `[DeskPilot could not finish this ticket, ${when}] ${reason}`,\n      reason,\n    },\n  },\n];\n"
+      },
+      "id": "0d514177-9492-55b2-ae03-f3f6d9cd77e2",
+      "name": "Row: failed",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2400,
+        140
+      ]
+    },
+    {
+      "parameters": {
+        "authentication": "oAuth2",
+        "resource": "sheet",
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('Prepare ticket').first().json.settings.SHEET_ID }}"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "={{ $('Prepare ticket').first().json.settings.TICKETS_TAB }}"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [
+            "ticket_id"
+          ],
+          "schema": [
+            {
+              "id": "ticket_id",
+              "displayName": "ticket_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "received_at",
+              "displayName": "received_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "channel",
+              "displayName": "channel",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "customer_ref",
+              "displayName": "customer_ref",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "subject",
+              "displayName": "subject",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "message",
+              "displayName": "message",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "category",
+              "displayName": "category",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "decision",
+              "displayName": "decision",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "handoff_reason",
+              "displayName": "handoff_reason",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "draft_reply",
+              "displayName": "draft_reply",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "final_reply",
+              "displayName": "final_reply",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "approver",
+              "displayName": "approver",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "model",
+              "displayName": "model",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "prompt_version",
+              "displayName": "prompt_version",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "input_tokens",
+              "displayName": "input_tokens",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "output_tokens",
+              "displayName": "output_tokens",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "cost_usd",
+              "displayName": "cost_usd",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "latency_ms",
+              "displayName": "latency_ms",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "tools_used",
+              "displayName": "tools_used",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "trace_id",
+              "displayName": "trace_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "sent_at",
+              "displayName": "sent_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {
+          "cellFormat": "RAW",
+          "handlingExtraData": "ignoreIt"
+        }
+      },
+      "id": "87c1c0c3-ddac-5a1f-adc7-d5dceebc5fd9",
+      "name": "Mark failed",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        2640,
+        140
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": null,
+          "name": "DeskPilot Google Sheets"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const t = $('Prepare ticket').first().json;\nreturn [\n  {\n    json: {\n      ticket_id: t.ticket_id,\n      status: 'failed',\n      decision: null,\n      reply: null,\n      error: $('Row: failed').first().json.reason,\n      contact_email: t.settings.REPLY_FROM,\n    },\n  },\n];\n"
+      },
+      "id": "9cd7b075-c90b-577c-ab69-ef189d13df54",
+      "name": "Return: failed",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2880,
+        140
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Every field of the result. A handoff waits for a person; nothing is sent.\nconst t = $('Prepare ticket').first().json;\nconst res = $('Check agent answer').first().json.result;\nconst cut = (s, n) => {\n  s = String(s ?? '');\n  return s.length > n ? s.slice(0, n - 1) + '…' : s;\n};\nreturn [\n  {\n    json: {\n      ticket_id: t.ticket_id,\n      category: res.category,\n      decision: res.decision,\n      handoff_reason: res.handoff_reason ?? '',\n      draft_reply: cut(res.reply, 45000),\n      model: res.model ?? '',\n      prompt_version: res.prompt_version ?? '',\n      input_tokens: res.input_tokens ?? 0,\n      output_tokens: res.output_tokens ?? 0,\n      cost_usd: res.cost_usd ?? '',\n      latency_ms: res.latency_ms ?? 0,\n      tools_used: (res.tools_used ?? []).join(', '),\n      trace_id: res.trace_id ?? '',\n      status: 'awaiting_approval',\n    },\n  },\n];\n"
+      },
+      "id": "53da7b5d-e8ba-5155-ac9e-ff9dc6eedecb",
+      "name": "Row: awaiting approval",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2400,
+        400
+      ]
+    },
+    {
+      "parameters": {
+        "authentication": "oAuth2",
+        "resource": "sheet",
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('Prepare ticket').first().json.settings.SHEET_ID }}"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "={{ $('Prepare ticket').first().json.settings.TICKETS_TAB }}"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [
+            "ticket_id"
+          ],
+          "schema": [
+            {
+              "id": "ticket_id",
+              "displayName": "ticket_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "received_at",
+              "displayName": "received_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "channel",
+              "displayName": "channel",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "customer_ref",
+              "displayName": "customer_ref",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "subject",
+              "displayName": "subject",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "message",
+              "displayName": "message",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "category",
+              "displayName": "category",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "decision",
+              "displayName": "decision",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "handoff_reason",
+              "displayName": "handoff_reason",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "draft_reply",
+              "displayName": "draft_reply",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "final_reply",
+              "displayName": "final_reply",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "approver",
+              "displayName": "approver",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "model",
+              "displayName": "model",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "prompt_version",
+              "displayName": "prompt_version",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "input_tokens",
+              "displayName": "input_tokens",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "output_tokens",
+              "displayName": "output_tokens",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "cost_usd",
+              "displayName": "cost_usd",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "latency_ms",
+              "displayName": "latency_ms",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "tools_used",
+              "displayName": "tools_used",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "trace_id",
+              "displayName": "trace_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "sent_at",
+              "displayName": "sent_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {
+          "cellFormat": "RAW",
+          "handlingExtraData": "ignoreIt"
+        }
+      },
+      "id": "e4da329b-d94f-56b6-aac8-c57294daf6e9",
+      "name": "Mark awaiting approval",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        2640,
+        400
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": null,
+          "name": "DeskPilot Google Sheets"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// The draft is NOT returned, so no caller can show it to the customer by mistake.\nconst t = $('Prepare ticket').first().json;\nconst res = $('Check agent answer').first().json.result;\nreturn [\n  {\n    json: {\n      ticket_id: t.ticket_id,\n      status: 'awaiting_approval',\n      decision: 'handoff',\n      category: res.category,\n      handoff_reason: res.handoff_reason,\n      reply: null,\n      error: null,\n      contact_email: t.settings.REPLY_FROM,\n    },\n  },\n];\n"
+      },
+      "id": "b2c22ccf-893c-5095-a5f3-266dfe0a2f25",
+      "name": "Return: awaiting approval",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2880,
+        400
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Every field of the result. The status stays \"processing\" until the reply is out.\nconst t = $('Prepare ticket').first().json;\nconst res = $('Check agent answer').first().json.result;\nconst cut = (s, n) => {\n  s = String(s ?? '');\n  return s.length > n ? s.slice(0, n - 1) + '…' : s;\n};\nreturn [\n  {\n    json: {\n      ticket_id: t.ticket_id,\n      category: res.category,\n      decision: res.decision,\n      handoff_reason: '',\n      draft_reply: cut(res.reply, 45000),\n      model: res.model ?? '',\n      prompt_version: res.prompt_version ?? '',\n      input_tokens: res.input_tokens ?? 0,\n      output_tokens: res.output_tokens ?? 0,\n      cost_usd: res.cost_usd ?? '',\n      latency_ms: res.latency_ms ?? 0,\n      tools_used: (res.tools_used ?? []).join(', '),\n      trace_id: res.trace_id ?? '',\n      status: 'processing',\n    },\n  },\n];\n"
+      },
+      "id": "4ac0062a-d55b-5bab-a5f2-aa78160b11f6",
+      "name": "Row: result, before sending",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2400,
+        660
+      ]
+    },
+    {
+      "parameters": {
+        "authentication": "oAuth2",
+        "resource": "sheet",
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('Prepare ticket').first().json.settings.SHEET_ID }}"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "={{ $('Prepare ticket').first().json.settings.TICKETS_TAB }}"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [
+            "ticket_id"
+          ],
+          "schema": [
+            {
+              "id": "ticket_id",
+              "displayName": "ticket_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "received_at",
+              "displayName": "received_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "channel",
+              "displayName": "channel",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "customer_ref",
+              "displayName": "customer_ref",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "subject",
+              "displayName": "subject",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "message",
+              "displayName": "message",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "category",
+              "displayName": "category",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "decision",
+              "displayName": "decision",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "handoff_reason",
+              "displayName": "handoff_reason",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "draft_reply",
+              "displayName": "draft_reply",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "final_reply",
+              "displayName": "final_reply",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "approver",
+              "displayName": "approver",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "model",
+              "displayName": "model",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "prompt_version",
+              "displayName": "prompt_version",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "input_tokens",
+              "displayName": "input_tokens",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "output_tokens",
+              "displayName": "output_tokens",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "cost_usd",
+              "displayName": "cost_usd",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "latency_ms",
+              "displayName": "latency_ms",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "tools_used",
+              "displayName": "tools_used",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "trace_id",
+              "displayName": "trace_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "sent_at",
+              "displayName": "sent_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {
+          "cellFormat": "RAW",
+          "handlingExtraData": "ignoreIt"
+        }
+      },
+      "id": "790085d6-645e-5edd-adc0-26778aaec745",
+      "name": "Save result",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        2640,
+        660
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": null,
+          "name": "DeskPilot Google Sheets"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "expression",
+        "numberOutputs": 2,
+        "output": "={{ $('Prepare ticket').first().json.deliver_auto_reply === 'caller' ? 1 : 0 }}",
+        "looseTypeValidation": false
+      },
+      "id": "672514e0-3e22-5b66-ac47-82c56b1ad1ad",
+      "name": "How to deliver?",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.5,
+      "position": [
+        2880,
+        660
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const t = $('Prepare ticket').first().json;\nconst res = $('Check agent answer').first().json.result;\nreturn [{ json: { ticket_id: t.ticket_id, to: t.customer_email, subject: t.subject, body: res.reply } }];\n"
+      },
+      "id": "1105e87d-a60a-5c17-a217-d0e3cfe83123",
+      "name": "Email for the customer",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3120,
+        600
+      ]
+    },
+    {
+      "parameters": {
+        "source": "database",
+        "workflowId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "dpSendCustReply1",
+          "cachedResultName": "DeskPilot - Send customer reply"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "b43252d6-f8cc-5ec5-a40d-4a62f5b92e46",
+      "name": "Send the auto-reply",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.4,
+      "position": [
+        3360,
+        600
+      ],
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// The reply went out by email, or the chat workflow shows it on screen.\nconst t = $('Prepare ticket').first().json;\nconst res = $('Check agent answer').first().json.result;\nconst cut = (s, n) => {\n  s = String(s ?? '');\n  return s.length > n ? s.slice(0, n - 1) + '…' : s;\n};\nconst sentAt = $input.first().json.sent_at || $now.toFormat('yyyy-LL-dd HH:mm:ss');\nreturn [\n  {\n    json: {\n      ticket_id: t.ticket_id,\n      final_reply: cut(res.reply, 45000),\n      status: 'auto_replied',\n      sent_at: sentAt,\n    },\n  },\n];\n"
+      },
+      "id": "1b76a904-d86d-5173-a713-b098dc2e8b04",
+      "name": "Row: auto replied",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3600,
+        720
+      ]
+    },
+    {
+      "parameters": {
+        "authentication": "oAuth2",
+        "resource": "sheet",
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('Prepare ticket').first().json.settings.SHEET_ID }}"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "={{ $('Prepare ticket').first().json.settings.TICKETS_TAB }}"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [
+            "ticket_id"
+          ],
+          "schema": [
+            {
+              "id": "ticket_id",
+              "displayName": "ticket_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "received_at",
+              "displayName": "received_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "channel",
+              "displayName": "channel",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "customer_ref",
+              "displayName": "customer_ref",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "subject",
+              "displayName": "subject",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "message",
+              "displayName": "message",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "category",
+              "displayName": "category",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "decision",
+              "displayName": "decision",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "handoff_reason",
+              "displayName": "handoff_reason",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "draft_reply",
+              "displayName": "draft_reply",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "final_reply",
+              "displayName": "final_reply",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "approver",
+              "displayName": "approver",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "model",
+              "displayName": "model",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "prompt_version",
+              "displayName": "prompt_version",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "input_tokens",
+              "displayName": "input_tokens",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "output_tokens",
+              "displayName": "output_tokens",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "cost_usd",
+              "displayName": "cost_usd",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "latency_ms",
+              "displayName": "latency_ms",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "tools_used",
+              "displayName": "tools_used",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "trace_id",
+              "displayName": "trace_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "sent_at",
+              "displayName": "sent_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {
+          "cellFormat": "RAW",
+          "handlingExtraData": "ignoreIt"
+        }
+      },
+      "id": "be260556-603a-59a5-a9e8-29484678f47a",
+      "name": "Mark auto replied",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        3840,
+        720
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": null,
+          "name": "DeskPilot Google Sheets"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const t = $('Prepare ticket').first().json;\nconst res = $('Check agent answer').first().json.result;\nreturn [\n  {\n    json: {\n      ticket_id: t.ticket_id,\n      status: 'auto_replied',\n      decision: 'auto_reply',\n      category: res.category,\n      reply: res.reply,\n      error: null,\n      contact_email: t.settings.REPLY_FROM,\n    },\n  },\n];\n"
+      },
+      "id": "cbb84281-8df6-54cb-a55b-41aeb461328a",
+      "name": "Return: auto replied",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        4080,
+        720
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Process ticket\nCalled by the intake workflows and by **Send approved reply** (retry).\n\n1. Gives a new ticket its ID and writes the `Tickets` row as **processing** before the agent is called, so a stuck ticket is visible.\n2. Calls `POST /tickets` on the agent service.\n3. Handoff: row becomes **awaiting_approval**, nothing is sent.\n4. Auto-reply: the reply is sent (email, or shown in the chat), row becomes **auto_replied**.\n5. Any failure (no answer, timeout, 401, 422, 500, 503, bad result, send error): row becomes **failed** with the reason in `draft_reply`. Nothing is sent.\n\nCredentials: **DeskPilot Google Sheets**, **DeskPilot service key**.",
+        "height": 330,
+        "width": 700
+      },
+      "id": "46440996-e679-50ae-a6c5-843435736d20",
+      "name": "Note 1",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        220,
+        -40
+      ]
+    }
+  ],
+  "connections": {
+    "When called by an intake workflow": {
+      "main": [
+        [
+          {
+            "node": "Load settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Load settings": {
+      "main": [
+        [
+          {
+            "node": "Prepare ticket",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare ticket": {
+      "main": [
+        [
+          {
+            "node": "New or retry?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "New or retry?": {
+      "main": [
+        [
+          {
+            "node": "Row for a new ticket",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Row for a retry",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Row for a new ticket": {
+      "main": [
+        [
+          {
+            "node": "Add row (processing)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Row for a retry": {
+      "main": [
+        [
+          {
+            "node": "Reset row (processing)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Add row (processing)": {
+      "main": [
+        [
+          {
+            "node": "Call agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Reset row (processing)": {
+      "main": [
+        [
+          {
+            "node": "Call agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Call agent": {
+      "main": [
+        [
+          {
+            "node": "Check agent answer",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Check agent answer",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check agent answer": {
+      "main": [
+        [
+          {
+            "node": "Route by outcome",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route by outcome": {
+      "main": [
+        [
+          {
+            "node": "Row: failed",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Row: awaiting approval",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Row: result, before sending",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Row: failed": {
+      "main": [
+        [
+          {
+            "node": "Mark failed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mark failed": {
+      "main": [
+        [
+          {
+            "node": "Return: failed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Row: awaiting approval": {
+      "main": [
+        [
+          {
+            "node": "Mark awaiting approval",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mark awaiting approval": {
+      "main": [
+        [
+          {
+            "node": "Return: awaiting approval",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Row: result, before sending": {
+      "main": [
+        [
+          {
+            "node": "Save result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save result": {
+      "main": [
+        [
+          {
+            "node": "How to deliver?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "How to deliver?": {
+      "main": [
+        [
+          {
+            "node": "Email for the customer",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Row: auto replied",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Email for the customer": {
+      "main": [
+        [
+          {
+            "node": "Send the auto-reply",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send the auto-reply": {
+      "main": [
+        [
+          {
+            "node": "Row: auto replied",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Row: failed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Row: auto replied": {
+      "main": [
+        [
+          {
+            "node": "Mark auto replied",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mark auto replied": {
+      "main": [
+        [
+          {
+            "node": "Return: auto replied",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "saveManualExecutions": true,
+    "saveDataErrorExecution": "all",
+    "saveDataSuccessExecution": "all",
+    "saveExecutionProgress": true,
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": []
+}

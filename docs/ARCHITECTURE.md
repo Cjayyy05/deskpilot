@@ -115,6 +115,8 @@ In tau-bench the benchmark's policy replaces these rules, since that policy expe
 
 | Workflow | Trigger | What it does |
 | --- | --- | --- |
+| Settings | Called by the others | Holds non-secret settings (agent URL, Sheet ID, reply-from address) in one place |
+| Send customer reply | Called by Process ticket and Send approved reply | Sends one reply by SMTP email |
 | Intake: web form | n8n form | Normalises the submission into a ticket and calls the agent |
 | Intake: chat | n8n chat trigger | Same, for a chat conversation |
 | Intake: email | Mailbox trigger | Same, for a test mailbox |
@@ -238,13 +240,15 @@ These were read from the source on that date. Check them again before relying on
 | On first start, n8n 3.6.8 opens a "Set up owner account" screen at `/setup`, not a login screen. Checked 2026-12-20 | Phase 0 run: `/rest/settings` returned `showSetupOnFirstLoad: true` |
 | uv 0.14.0 installs with `winget install --id=astral-sh.uv -e` and downloads CPython 3.13.18 for this project. Checked 2026-12-20 | Phase 0 install |
 | The n8n API is available on all self-hosted editions and uses an `X-N8N-API-KEY` header | n8n docs |
+| In n8n 3.6.8, `$vars` is Business/Enterprise only and `$env` is blocked in workflows by default (`N8N_BLOCK_ENV_ACCESS_IN_NODE=true`), so non-secret settings live in Settings nodes and secrets live in credentials | n8n docs; [n8n/README.md](../n8n/README.md) |
+| Publish/unpublish replaces active/inactive (`n8n publish:workflow`), sub-workflows must be published before callers, CLI import binds `id: null` credentials by name, and Google Sheets 4.7 "Get Row(s)" returns all matches unless `returnFirstMatch` is enabled | n8n 3.6.8 image source and scratch tests; [n8n/README.md](../n8n/README.md), [n8n/RELIABILITY.md](../n8n/RELIABILITY.md) |
+| `N8N_WEBHOOK_URL` is the current environment variable for a public n8n base URL (`WEBHOOK_URL` was deprecated in n8n 2.35.0) | n8n docs |
 | DeepSeek model names are `deepseek-flash` and `deepseek-v4-pro`, base URL `https://api.deepseek.com`, both support tool calls | DeepSeek pricing page |
-| Google's model list includes `gemini-3.8-flash` | Gemini API models page |
+| Google's official model list includes `gemini-3.8-flash` (thinking: `low`/`medium`/`high`) and `gemini-4-hydrogen` (thinking: `low`/`medium`/`high`/`xhigh`), both with function calling | Gemini API docs (`models/gemini-3.8-flash.md`, `models/gemini-4-hydrogen.md`) |
+| LiteLLM 1.114.2's bundled price table includes `deepseek/deepseek-flash`, `deepseek/deepseek-v4-pro`, `gemini/gemini-3.8-flash`, `gemini/gemini-4-hydrogen`, `openai/gpt-5.5`, and `gpt-5.4-mini-2026-03-17`, all with function calling enabled | Installed `litellm/model_prices_and_context_window_backup.json` |
 
 ## Not yet verified
 
-- The model ID for Gemini 4 Hydrogen. It was not on Google's model list page when checked; third-party sites give `gemini-4-hydrogen`.
-- The exact LiteLLM model strings for each provider.
+- Live provider calls through `LiteLLMClient` with the model strings above (pricing and strings are verified in LiteLLM 1.114.2, but no real API call has been made yet).
 - What a full 50-task retail run costs. tau-bench's own docs list this as unknown.
 - The licences of the public support datasets on Hugging Face.
-- Node names and settings in n8n 3.x. Most written material describes n8n 1.x, so read the current n8n docs before building each workflow.

@@ -1,0 +1,1543 @@
+{
+  "id": "dpApprovedReply1",
+  "name": "DeskPilot - Send approved reply",
+  "nodes": [
+    {
+      "parameters": {
+        "multipleMethods": false,
+        "httpMethod": "POST",
+        "path": "deskpilot/sheet-action",
+        "authentication": "headerAuth",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "14c364e2-caf8-5de9-a358-fb5919edf3c7",
+      "name": "Sheet menu webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.3,
+      "position": [
+        240,
+        400
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": null,
+          "name": "DeskPilot Sheet webhook secret"
+        }
+      },
+      "webhookId": "c9eccb97-f3b9-59b4-a50f-60de733c9131"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// The body agreed in docs/CONTRACT.md: ticket_id, action, approver, and final_reply\n// for \"edit\". The secret header was already checked by the webhook's Header Auth.\nconst req = $input.first().json;\nconst b = req.body && typeof req.body === 'object' ? req.body : {};\nconst ACTIONS = ['approve', 'edit', 'reject', 'retry'];\nconst EMAIL = /^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$/;\nconst str = (v) => (v == null ? '' : String(v)).trim();\nconst ticketId = str(b.ticket_id);\nconst action = str(b.action);\nconst approver = str(b.approver);\nconst finalReply = str(b.final_reply);\nconst problems = [];\nif (!ticketId) problems.push('ticket_id is missing');\nelse if (ticketId.length > 64) problems.push('ticket_id is too long');\nif (!ACTIONS.includes(action)) problems.push(`action must be one of ${ACTIONS.join(', ')}`);\nif (!EMAIL.test(approver)) problems.push('approver must be the email of the person who clicked');\nif (action === 'edit' && !finalReply) problems.push('final_reply is required when action is edit');\nif (problems.length) {\n  return [\n    {\n      json: {\n        ok: false,\n        http_code: 422,\n        message: `DeskPilot could not use this request: ${problems.join('; ')}. Nothing was sent.`,\n      },\n    },\n  ];\n}\nreturn [\n  {\n    json: {\n      ok: true,\n      ticket_id: ticketId,\n      action,\n      approver: approver.toLowerCase(),\n      final_reply: action === 'edit' ? finalReply : '',\n    },\n  },\n];\n"
+      },
+      "id": "ac0dce9f-c2b6-5f80-a53e-2a31e174c969",
+      "name": "Check request",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        480,
+        400
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "expression",
+        "numberOutputs": 2,
+        "output": "={{ $json.ok ? 0 : 1 }}",
+        "looseTypeValidation": false
+      },
+      "id": "20e6b60b-8b71-5a85-a074-83ca6f557f1b",
+      "name": "Request valid?",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.5,
+      "position": [
+        720,
+        400
+      ]
+    },
+    {
+      "parameters": {
+        "source": "database",
+        "workflowId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "dpSettings000001",
+          "cachedResultName": "DeskPilot - Settings"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "22f7025e-31e5-5776-a359-b9802ff318e6",
+      "name": "Load settings",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.4,
+      "position": [
+        960,
+        300
+      ],
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const e = $input.first().json;\nreturn [\n  {\n    json: {\n      ok: false,\n      http_code: 500,\n      message: `n8n could not load its DeskPilot settings: ${String(e.error?.message || e.error || e.message || 'unknown error').slice(0, 300)} Nothing was sent.`,\n    },\n  },\n];\n"
+      },
+      "id": "6f561154-bbf9-5162-aa8e-8fa6b9842a62",
+      "name": "Settings missing",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1200,
+        560
+      ]
+    },
+    {
+      "parameters": {
+        "authentication": "oAuth2",
+        "resource": "sheet",
+        "operation": "read",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('Load settings').first().json.SHEET_ID }}"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "={{ $('Load settings').first().json.TICKETS_TAB }}"
+        },
+        "filtersUI": {
+          "values": [
+            {
+              "lookupColumn": "ticket_id",
+              "lookupValue": "={{ $('Check request').first().json.ticket_id }}"
+            }
+          ]
+        },
+        "combineFilters": "AND",
+        "options": {
+          "returnFirstMatch": false
+        }
+      },
+      "id": "f9ab5aeb-e206-5812-a1d8-8b9fb12a7033",
+      "name": "Find the ticket row",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1200,
+        300
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": null,
+          "name": "DeskPilot Google Sheets"
+        }
+      },
+      "alwaysOutputData": true,
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const e = $input.first().json;\nreturn [\n  {\n    json: {\n      ok: false,\n      http_code: 500,\n      message: `n8n could not read the Tickets tab: ${String(e.error?.message || e.error || e.message || 'unknown error').slice(0, 300)} Nothing was sent.`,\n    },\n  },\n];\n"
+      },
+      "id": "1226f7dd-bcbf-5dd0-a8ea-eb79b9861564",
+      "name": "Could not read the Sheet",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1440,
+        560
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// n8n checks the row again itself: the check in the Sheet only advises.\n// Mirrors the rules in apps-script/src/Rules.js (checkAction).\nconst req = $('Check request').first().json;\nconst str = (v) => (v == null ? '' : String(v)).trim();\nconst EMAIL = /^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$/;\nconst CHANNELS = ['web_form', 'chat', 'email'];\nconst rows = $input\n  .all()\n  .map((i) => i.json)\n  .filter((r) => str(r.ticket_id) === req.ticket_id);\nconst name = `Ticket ${req.ticket_id}`;\nconst refuse = (code, message) => [\n  { json: { route: 'refuse', ok: false, http_code: code, message: `${message} Nothing was sent.` } },\n];\n\nif (rows.length === 0) return refuse(422, `No ticket with id \"${req.ticket_id}\" was found on the Tickets tab.`);\nif (rows.length > 1) {\n  return refuse(409, `${name} appears more than once on the Tickets tab. Fix the duplicate first so DeskPilot knows which row is real.`);\n}\nconst row = rows[0];\nconst status = str(row.status);\nconst customerRef = str(row.customer_ref);\nconst email = EMAIL.test(customerRef) ? customerRef.toLowerCase() : '';\n\nif (req.action === 'retry') {\n  if (status === 'processing') return refuse(409, `${name} is already being processed.`);\n  if (status !== 'failed') {\n    return refuse(409, `Only failed tickets can be retried. ${name} has status \"${status || 'blank'}\".`);\n  }\n  if (!CHANNELS.includes(str(row.channel))) return refuse(422, `${name} has an unknown channel \"${str(row.channel)}\".`);\n  if (!str(row.message)) return refuse(422, `${name} has no message to send to the agent.`);\n  if (!email) {\n    return refuse(\n      422,\n      `${name} has no customer email address (customer_ref is \"${customerRef}\"), and the chat has ended, so an answer could not reach the customer. Reply by hand if you can.`\n    );\n  }\n  return [\n    {\n      json: {\n        route: 'retry',\n        ticket_id: req.ticket_id,\n        channel: str(row.channel),\n        customer_ref: customerRef,\n        to: email,\n        subject: str(row.subject),\n        message: String(row.message),\n        received_at: str(row.received_at),\n        approver: req.approver,\n      },\n    },\n  ];\n}\n\nif (status !== 'awaiting_approval') {\n  const said = {\n    approved_sent: `${name} was already sent${str(row.sent_at) ? ' on ' + str(row.sent_at) : ''}${str(row.approver) ? ' by ' + str(row.approver) : ''}.`,\n    edited_sent: `${name} was already sent${str(row.sent_at) ? ' on ' + str(row.sent_at) : ''}${str(row.approver) ? ' by ' + str(row.approver) : ''}.`,\n    rejected: `${name} was already rejected.`,\n    auto_replied: `${name} was answered automatically, so there is nothing to approve.`,\n    processing: `${name} is still being processed.`,\n    failed: `${name} failed during processing. Use \"Retry failed ticket\" instead.`,\n    '': `${name} has no status yet.`,\n  }[status];\n  return refuse(409, said || `${name} has status \"${status}\", which DeskPilot does not recognise.`);\n}\n\nif (req.action === 'reject') {\n  return [{ json: { route: 'reject', ticket_id: req.ticket_id, approver: req.approver } }];\n}\n\nconst draft = str(row.draft_reply);\nlet text;\nif (req.action === 'approve') {\n  if (!draft) return refuse(422, `${name} has no draft reply to send. Use \"Send edited reply\" or \"Reject\".`);\n  if (str(row.final_reply)) {\n    return refuse(409, `${name} has text in final_reply. To send that text, use \"Send edited reply\". To send the draft, clear final_reply first.`);\n  }\n  text = String(row.draft_reply).trim();\n} else {\n  if (req.final_reply === draft) {\n    return refuse(422, `The edited reply of ${name} is the same as the draft. Use \"Approve and send\" instead.`);\n  }\n  text = req.final_reply;\n}\nif (!email) {\n  return refuse(\n    422,\n    `${name} has no customer email address (customer_ref is \"${customerRef}\"), so DeskPilot cannot send the reply. Contact the customer by hand, then use \"Reject\".`\n  );\n}\nreturn [\n  {\n    json: {\n      route: 'send',\n      ticket_id: req.ticket_id,\n      to: email,\n      subject: str(row.subject),\n      body: text,\n      approver: req.approver,\n      new_status: req.action === 'approve' ? 'approved_sent' : 'edited_sent',\n    },\n  },\n];\n"
+      },
+      "id": "4fdfc904-b20b-5cbc-a374-4d4da0e11429",
+      "name": "Check the ticket",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1440,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "expression",
+        "numberOutputs": 4,
+        "output": "={{ ({ refuse: 0, send: 1, reject: 2, retry: 3 })[$json.route] }}",
+        "looseTypeValidation": false
+      },
+      "id": "dd4cf1f8-3acf-521c-af05-d1a8c75ec5f8",
+      "name": "What to do?",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.5,
+      "position": [
+        1680,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "source": "database",
+        "workflowId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "dpSendCustReply1",
+          "cachedResultName": "DeskPilot - Send customer reply"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "3fd7d269-893c-54ea-a70f-3ec8e6e1684c",
+      "name": "Send the reply",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.4,
+      "position": [
+        1920,
+        100
+      ],
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const c = $('Check the ticket').first().json;\nconst e = $input.first().json;\nreturn [\n  {\n    json: {\n      ok: false,\n      http_code: 502,\n      message: `The reply for ticket ${c.ticket_id} could not be sent: ${String(e.error?.message || e.error || e.message || 'unknown error').slice(0, 300)} The ticket was not changed and is still awaiting approval.`,\n    },\n  },\n];\n"
+      },
+      "id": "68d21bd7-dcb0-5314-acf7-262513c94af0",
+      "name": "Send failed",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2160,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const c = $('Check the ticket').first().json;\nconst sent = $input.first().json;\nreturn [\n  {\n    json: {\n      ticket_id: c.ticket_id,\n      status: c.new_status,\n      final_reply: c.body,\n      approver: c.approver,\n      sent_at: sent.sent_at || $now.toFormat('yyyy-LL-dd HH:mm:ss'),\n    },\n  },\n];\n"
+      },
+      "id": "ee0214c0-0177-58b1-abab-a72346d80fa6",
+      "name": "Row: sent",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2160,
+        20
+      ]
+    },
+    {
+      "parameters": {
+        "authentication": "oAuth2",
+        "resource": "sheet",
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('Load settings').first().json.SHEET_ID }}"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "={{ $('Load settings').first().json.TICKETS_TAB }}"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [
+            "ticket_id"
+          ],
+          "schema": [
+            {
+              "id": "ticket_id",
+              "displayName": "ticket_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "received_at",
+              "displayName": "received_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "channel",
+              "displayName": "channel",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "customer_ref",
+              "displayName": "customer_ref",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "subject",
+              "displayName": "subject",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "message",
+              "displayName": "message",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "category",
+              "displayName": "category",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "decision",
+              "displayName": "decision",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "handoff_reason",
+              "displayName": "handoff_reason",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "draft_reply",
+              "displayName": "draft_reply",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "final_reply",
+              "displayName": "final_reply",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "approver",
+              "displayName": "approver",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "model",
+              "displayName": "model",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "prompt_version",
+              "displayName": "prompt_version",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "input_tokens",
+              "displayName": "input_tokens",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "output_tokens",
+              "displayName": "output_tokens",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "cost_usd",
+              "displayName": "cost_usd",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "latency_ms",
+              "displayName": "latency_ms",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "tools_used",
+              "displayName": "tools_used",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "trace_id",
+              "displayName": "trace_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "sent_at",
+              "displayName": "sent_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {
+          "cellFormat": "RAW",
+          "handlingExtraData": "ignoreIt"
+        }
+      },
+      "id": "5cff43b3-9963-5a55-a02a-985f6da6a7fd",
+      "name": "Mark sent",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        2400,
+        20
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": null,
+          "name": "DeskPilot Google Sheets"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const c = $('Check the ticket').first().json;\nreturn [\n  {\n    json: {\n      ok: true,\n      http_code: 200,\n      status: c.new_status,\n      message: `Ticket ${c.ticket_id}: the reply was sent to ${c.to}, and the status is now \"${c.new_status}\".`,\n    },\n  },\n];\n"
+      },
+      "id": "eb16f625-5f48-5463-a263-feaaec362e2a",
+      "name": "Done: sent",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2640,
+        -60
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const c = $('Check the ticket').first().json;\nconst e = $input.first().json;\nreturn [\n  {\n    json: {\n      ok: false,\n      http_code: 500,\n      message: `The reply for ticket ${c.ticket_id} WAS sent to the customer, but the Tickets row could not be updated (${String(e.error?.message || e.error || e.message || 'unknown error').slice(0, 200)}). Do not send it again. Set its status to \"${c.new_status}\" and fill in approver and sent_at by hand.`,\n    },\n  },\n];\n"
+      },
+      "id": "a5f56c49-6261-55dc-a65e-0ae4af493e82",
+      "name": "Sent but not logged",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2640,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const c = $('Check the ticket').first().json;\nreturn [{ json: { ticket_id: c.ticket_id, status: 'rejected', approver: c.approver } }];\n"
+      },
+      "id": "74a0b536-c8c1-5ad7-a60e-45906baa3223",
+      "name": "Row: rejected",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1920,
+        340
+      ]
+    },
+    {
+      "parameters": {
+        "authentication": "oAuth2",
+        "resource": "sheet",
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('Load settings').first().json.SHEET_ID }}"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "={{ $('Load settings').first().json.TICKETS_TAB }}"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [
+            "ticket_id"
+          ],
+          "schema": [
+            {
+              "id": "ticket_id",
+              "displayName": "ticket_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "received_at",
+              "displayName": "received_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "channel",
+              "displayName": "channel",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "customer_ref",
+              "displayName": "customer_ref",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "subject",
+              "displayName": "subject",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "message",
+              "displayName": "message",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "category",
+              "displayName": "category",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "decision",
+              "displayName": "decision",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "handoff_reason",
+              "displayName": "handoff_reason",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "draft_reply",
+              "displayName": "draft_reply",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "final_reply",
+              "displayName": "final_reply",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "approver",
+              "displayName": "approver",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "model",
+              "displayName": "model",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "prompt_version",
+              "displayName": "prompt_version",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "input_tokens",
+              "displayName": "input_tokens",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "output_tokens",
+              "displayName": "output_tokens",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "cost_usd",
+              "displayName": "cost_usd",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "latency_ms",
+              "displayName": "latency_ms",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "tools_used",
+              "displayName": "tools_used",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "trace_id",
+              "displayName": "trace_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "sent_at",
+              "displayName": "sent_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {
+          "cellFormat": "RAW",
+          "handlingExtraData": "ignoreIt"
+        }
+      },
+      "id": "1a0f249d-6d09-5bf7-a324-81d9c74c7a0e",
+      "name": "Mark rejected",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        2160,
+        340
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": null,
+          "name": "DeskPilot Google Sheets"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const c = $('Check the ticket').first().json;\nreturn [\n  {\n    json: {\n      ok: true,\n      http_code: 200,\n      status: 'rejected',\n      message: `Ticket ${c.ticket_id} is now \"rejected\". No reply was sent.`,\n    },\n  },\n];\n"
+      },
+      "id": "db8cb6d9-20ab-55bb-a86b-1e28c7b36360",
+      "name": "Done: rejected",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2400,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const c = $('Check the ticket').first().json;\nconst e = $input.first().json;\nreturn [\n  {\n    json: {\n      ok: false,\n      http_code: 500,\n      message: `The Tickets row for ${c.ticket_id} could not be updated: ${String(e.error?.message || e.error || e.message || 'unknown error').slice(0, 300)} Nothing was sent.`,\n    },\n  },\n];\n"
+      },
+      "id": "bc0fafdb-da52-5bee-a70f-20dc94a0beb1",
+      "name": "Could not update the row",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2640,
+        460
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const c = $('Check the ticket').first().json;\nreturn [{ json: { ticket_id: c.ticket_id, status: 'processing', draft_reply: '' } }];\n"
+      },
+      "id": "518c4866-e643-53ce-a620-d38476223bc6",
+      "name": "Row: processing again",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1920,
+        620
+      ]
+    },
+    {
+      "parameters": {
+        "authentication": "oAuth2",
+        "resource": "sheet",
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('Load settings').first().json.SHEET_ID }}"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "={{ $('Load settings').first().json.TICKETS_TAB }}"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [
+            "ticket_id"
+          ],
+          "schema": [
+            {
+              "id": "ticket_id",
+              "displayName": "ticket_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "received_at",
+              "displayName": "received_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "channel",
+              "displayName": "channel",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "customer_ref",
+              "displayName": "customer_ref",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "subject",
+              "displayName": "subject",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "message",
+              "displayName": "message",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "category",
+              "displayName": "category",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "decision",
+              "displayName": "decision",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "handoff_reason",
+              "displayName": "handoff_reason",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "draft_reply",
+              "displayName": "draft_reply",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "final_reply",
+              "displayName": "final_reply",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "approver",
+              "displayName": "approver",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "model",
+              "displayName": "model",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "prompt_version",
+              "displayName": "prompt_version",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "input_tokens",
+              "displayName": "input_tokens",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "output_tokens",
+              "displayName": "output_tokens",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "cost_usd",
+              "displayName": "cost_usd",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "latency_ms",
+              "displayName": "latency_ms",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "tools_used",
+              "displayName": "tools_used",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "trace_id",
+              "displayName": "trace_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "sent_at",
+              "displayName": "sent_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {
+          "cellFormat": "RAW",
+          "handlingExtraData": "ignoreIt"
+        }
+      },
+      "id": "5cbc9286-024a-5c06-a5a9-2a0a70d838d8",
+      "name": "Mark processing",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        2160,
+        620
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": null,
+          "name": "DeskPilot Google Sheets"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const c = $('Check the ticket').first().json;\nreturn [\n  {\n    json: {\n      ok: true,\n      http_code: 200,\n      status: 'processing',\n      message: `Ticket ${c.ticket_id} went back to the agent. Its status is \"processing\" until the agent finishes.`,\n    },\n  },\n];\n"
+      },
+      "id": "183ee7ca-a9e2-5df9-a2ac-fc09cefb9048",
+      "name": "Done: retry accepted",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2400,
+        620
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ ok: $json.ok === true, status: $json.status || null, message: $json.message }) }}",
+        "options": {
+          "responseCode": "={{ Number($json.http_code) || 500 }}",
+          "enableStreaming": false
+        }
+      },
+      "id": "e371513c-ac16-557b-a13a-0f12c5a72759",
+      "name": "Answer the Sheet: retry accepted",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        2640,
+        680
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const c = $('Check the ticket').first().json;\nreturn [\n  {\n    json: {\n      mode: 'retry',\n      source_workflow: $workflow.name,\n      ticket_id: c.ticket_id,\n      received_at: c.received_at,\n      channel: c.channel,\n      customer_email: c.to,\n      customer_ref: c.customer_ref,\n      subject: c.subject,\n      messages: [{ role: 'user', content: c.message }],\n      deliver_auto_reply: 'email',\n    },\n  },\n];\n"
+      },
+      "id": "266acd13-ed6c-515b-a389-742ca2d30f80",
+      "name": "Build the retry ticket",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2880,
+        680
+      ]
+    },
+    {
+      "parameters": {
+        "source": "database",
+        "workflowId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "dpProcessTicket1",
+          "cachedResultName": "DeskPilot - Process ticket"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "870b8302-7c74-5501-a419-f8b80b0d9769",
+      "name": "Process ticket again",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.4,
+      "position": [
+        3120,
+        680
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ ok: $json.ok === true, status: $json.status || null, message: $json.message }) }}",
+        "options": {
+          "responseCode": "={{ Number($json.http_code) || 500 }}",
+          "enableStreaming": false
+        }
+      },
+      "id": "8f721f09-7ba8-5b03-a1ea-aa0ef10b7ea5",
+      "name": "Answer the Sheet",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        3120,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Send approved reply\nThe webhook the Sheet's **DeskPilot** menu calls (`POST /webhook/deskpilot/sheet-action`).\n\n- Wrong or missing `X-DeskPilot-Key`: n8n answers **403** before this workflow runs.\n- Bad body: **422**. Ticket not in the right state: **409**. Every refusal sends nothing.\n- approve / edit: sends the reply, then sets **approved_sent** / **edited_sent**, approver and sent_at.\n- reject: sets **rejected**, sends nothing.\n- retry (failed tickets only): sets **processing**, answers the Sheet, then runs Process ticket again.\n\nThe answer is JSON `{ ok, status, message }`; the Sheet shows `message`.\n\nCredentials: **DeskPilot Sheet webhook secret**, **DeskPilot Google Sheets**.",
+        "height": 360,
+        "width": 700
+      },
+      "id": "601d0fc5-7265-502b-aabf-cb716fe87822",
+      "name": "Note 1",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        220,
+        -80
+      ]
+    }
+  ],
+  "connections": {
+    "Sheet menu webhook": {
+      "main": [
+        [
+          {
+            "node": "Check request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check request": {
+      "main": [
+        [
+          {
+            "node": "Request valid?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Request valid?": {
+      "main": [
+        [
+          {
+            "node": "Load settings",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Answer the Sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Load settings": {
+      "main": [
+        [
+          {
+            "node": "Find the ticket row",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Settings missing",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Settings missing": {
+      "main": [
+        [
+          {
+            "node": "Answer the Sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find the ticket row": {
+      "main": [
+        [
+          {
+            "node": "Check the ticket",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Could not read the Sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Could not read the Sheet": {
+      "main": [
+        [
+          {
+            "node": "Answer the Sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check the ticket": {
+      "main": [
+        [
+          {
+            "node": "What to do?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "What to do?": {
+      "main": [
+        [
+          {
+            "node": "Answer the Sheet",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send the reply",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Row: rejected",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Row: processing again",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send the reply": {
+      "main": [
+        [
+          {
+            "node": "Row: sent",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send failed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send failed": {
+      "main": [
+        [
+          {
+            "node": "Answer the Sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Row: sent": {
+      "main": [
+        [
+          {
+            "node": "Mark sent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mark sent": {
+      "main": [
+        [
+          {
+            "node": "Done: sent",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Sent but not logged",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Done: sent": {
+      "main": [
+        [
+          {
+            "node": "Answer the Sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sent but not logged": {
+      "main": [
+        [
+          {
+            "node": "Answer the Sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Row: rejected": {
+      "main": [
+        [
+          {
+            "node": "Mark rejected",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mark rejected": {
+      "main": [
+        [
+          {
+            "node": "Done: rejected",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Could not update the row",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Done: rejected": {
+      "main": [
+        [
+          {
+            "node": "Answer the Sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Could not update the row": {
+      "main": [
+        [
+          {
+            "node": "Answer the Sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Row: processing again": {
+      "main": [
+        [
+          {
+            "node": "Mark processing",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mark processing": {
+      "main": [
+        [
+          {
+            "node": "Done: retry accepted",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Could not update the row",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Done: retry accepted": {
+      "main": [
+        [
+          {
+            "node": "Answer the Sheet: retry accepted",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Answer the Sheet: retry accepted": {
+      "main": [
+        [
+          {
+            "node": "Build the retry ticket",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build the retry ticket": {
+      "main": [
+        [
+          {
+            "node": "Process ticket again",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "saveManualExecutions": true,
+    "saveDataErrorExecution": "all",
+    "saveDataSuccessExecution": "all",
+    "saveExecutionProgress": true,
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": []
+}

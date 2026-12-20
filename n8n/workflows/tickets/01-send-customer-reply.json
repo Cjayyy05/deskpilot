@@ -1,0 +1,183 @@
+{
+  "id": "dpSendCustReply1",
+  "name": "DeskPilot - Send customer reply",
+  "nodes": [
+    {
+      "parameters": {
+        "inputSource": "passthrough"
+      },
+      "id": "a2fbed10-5716-580a-a1be-dfee63479d5b",
+      "name": "When called to send a reply",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        240,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "source": "database",
+        "workflowId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "dpSettings000001",
+          "cachedResultName": "DeskPilot - Settings"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "32f1cca1-581c-58ea-a775-011a466d85d8",
+      "name": "Load settings",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.4,
+      "position": [
+        480,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Builds the email. Refuses to send to something that is not an email address.\nconst m = $('When called to send a reply').first().json;\nconst s = $input.first().json;\nconst EMAIL = /^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$/;\nconst to = String(m.to ?? '').trim();\nconst body = String(m.body ?? '');\nif (!EMAIL.test(to)) throw new Error(`Cannot send: \"${to}\" is not an email address.`);\nif (!body.trim()) throw new Error('Cannot send an empty reply.');\nif (!EMAIL.test(s.REPLY_FROM)) {\n  throw new Error('Set REPLY_FROM in the \"DeskPilot - Settings\" workflow to the address replies are sent from.');\n}\nlet subject = String(m.subject ?? '').replace(/\\s+/g, ' ').trim();\nsubject = subject ? (/^re:/i.test(subject) ? subject : `Re: ${subject}`) : `Your message to ${s.SHOP_NAME}`;\nconst ref = m.ticket_id ? `[${m.ticket_id}]` : '';\nif (ref && !subject.includes(ref)) subject = `${subject.slice(0, 200)} ${ref}`;\nreturn [{ json: { ticket_id: m.ticket_id || '', from: s.REPLY_FROM, to, subject, text: body } }];\n"
+      },
+      "id": "5a5a135b-c122-5ffd-afb7-1012a0ac092b",
+      "name": "Check the message",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        720,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "email",
+        "operation": "send",
+        "fromEmail": "={{ $json.from }}",
+        "toEmail": "={{ $json.to }}",
+        "subject": "={{ $json.subject }}",
+        "emailFormat": "text",
+        "text": "={{ $json.text }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "9daf3f09-dae2-576a-a1fb-711fcf9255df",
+      "name": "Send email",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        960,
+        300
+      ],
+      "credentials": {
+        "smtp": {
+          "id": null,
+          "name": "DeskPilot outgoing mail"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// What the calling workflow gets back after the email went out.\nconst m = $('Check the message').first().json;\nreturn [\n  {\n    json: {\n      sent: true,\n      ticket_id: m.ticket_id,\n      to: m.to,\n      subject: m.subject,\n      sent_at: $now.toFormat('yyyy-LL-dd HH:mm:ss'),\n    },\n  },\n];\n"
+      },
+      "id": "07b95830-18df-5f3c-a227-73ac9e01b82b",
+      "name": "Report sent",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1200,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Send customer reply\nSends one reply by email. Called by **Process ticket** (auto-replies) and **Send approved reply** (approved or edited replies).\n\nInput: `ticket_id`, `to`, `subject`, `body`.\nOutput: `sent`, `to`, `sent_at`.\n\nIf sending fails, this workflow fails, and the caller marks the ticket instead of pretending it was sent.\n\nCredential: **DeskPilot outgoing mail** (SMTP).",
+        "height": 250,
+        "width": 560
+      },
+      "id": "51d84dcf-0676-5bdf-a5ac-a1d9e1627f54",
+      "name": "Note 1",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        220,
+        20
+      ]
+    }
+  ],
+  "connections": {
+    "When called to send a reply": {
+      "main": [
+        [
+          {
+            "node": "Load settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Load settings": {
+      "main": [
+        [
+          {
+            "node": "Check the message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check the message": {
+      "main": [
+        [
+          {
+            "node": "Send email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send email": {
+      "main": [
+        [
+          {
+            "node": "Report sent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "saveManualExecutions": true,
+    "saveDataErrorExecution": "all",
+    "saveDataSuccessExecution": "all",
+    "saveExecutionProgress": true,
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": []
+}

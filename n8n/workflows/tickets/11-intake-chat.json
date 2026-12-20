@@ -1,0 +1,156 @@
+{
+  "id": "dpIntakeChat0001",
+  "name": "DeskPilot - Intake: chat",
+  "nodes": [
+    {
+      "parameters": {
+        "public": true,
+        "mode": "hostedChat",
+        "authentication": "none",
+        "initialMessages": "Hi! I can help with orders, shipping, returns and our products.\nIf your question is about an order, please include your order number and the email address you ordered with.",
+        "options": {
+          "responseMode": "lastNode",
+          "title": "Customer support",
+          "subtitle": "Questions about orders, shipping, returns or products.",
+          "inputPlaceholder": "Type your question…",
+          "loadPreviousSession": "notSupported"
+        }
+      },
+      "id": "55bb143b-fab3-5a71-a88f-1319ed637ffc",
+      "name": "Chat",
+      "type": "@n8n/n8n-nodes-langchain.chatTrigger",
+      "typeVersion": 1.5,
+      "position": [
+        240,
+        300
+      ],
+      "webhookId": "b0ecadb8-0dcb-5fa3-a1c5-dd70eabd6310"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// One chat message becomes one ticket. The conversation so far is kept per chat\n// session (in this workflow's static data, for 24 hours) so the agent sees earlier\n// turns. Static data is only saved for production runs, not for manual tests.\nconst c = $input.first().json;\nconst sessionId = String(c.sessionId ?? '').trim() || 'unknown';\nconst text = String(c.chatInput ?? '').trim();\nif (!text) throw new Error('The chat message was empty.');\n\nconst store = $getWorkflowStaticData('global');\nstore.chats = store.chats || {};\nconst now = Date.now();\nconst DAY = 24 * 60 * 60 * 1000;\nfor (const [id, s] of Object.entries(store.chats)) {\n  if (!s || now - (s.updated || 0) > DAY) delete store.chats[id];\n}\nconst ids = Object.keys(store.chats).sort((a, b) => store.chats[a].updated - store.chats[b].updated);\nwhile (ids.length > 200) delete store.chats[ids.shift()];\n\nconst past = (store.chats[sessionId]?.messages || []).slice(-10);\nconst messages = past.concat([{ role: 'user', content: text.slice(0, 8000) }]);\n// The customer may type their email address. It is a claim, like a form field.\nconst EMAIL_IN_TEXT = /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}/g;\nlet email = store.chats[sessionId]?.email || '';\nconst found = messages.filter((m) => m.role === 'user').flatMap((m) => m.content.match(EMAIL_IN_TEXT) || []);\nif (found.length) email = found[found.length - 1].toLowerCase();\nstore.chats[sessionId] = { messages, email, updated: now };\n\nreturn [\n  {\n    json: {\n      mode: 'new',\n      source_workflow: $workflow.name,\n      channel: 'chat',\n      customer_email: email || null,\n      customer_ref: email || `chat:${sessionId}`,\n      subject: null,\n      messages,\n      deliver_auto_reply: 'caller',\n      session_id: sessionId,\n    },\n  },\n];\n"
+      },
+      "id": "22dffc0b-261e-5a36-aa20-0d12d9bbc864",
+      "name": "Build ticket",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        480,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "source": "database",
+        "workflowId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "dpProcessTicket1",
+          "cachedResultName": "DeskPilot - Process ticket"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "3683ca7e-0eda-5415-af9b-c8e0f832ce20",
+      "name": "Process ticket",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.4,
+      "position": [
+        720,
+        300
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// What the customer sees in the chat. A handoff draft is never shown here.\nconst r = $input.first().json;\nconst b = $('Build ticket').first().json;\nconst contact = r.contact_email ? ` at ${r.contact_email}` : '';\nconst ref = r.ticket_id ? ` Your reference is ${r.ticket_id}.` : '';\nlet text;\nif (r.status === 'auto_replied' && r.reply) {\n  text = r.reply;\n} else if (r.status === 'awaiting_approval') {\n  text = b.customer_email\n    ? `Thank you. A member of our team needs to look at this one, and will reply to ${b.customer_email}.${ref}`\n    : `Thank you. A member of our team needs to look at this one. So that they can reply, please write to us by email${contact} and mention your reference.${ref}`;\n} else {\n  text = `Sorry, something went wrong on our side and I could not answer just now. Please try again in a few minutes, or write to us by email${contact}.${ref}`;\n}\nconst store = $getWorkflowStaticData('global');\nconst s = store.chats?.[b.session_id];\nif (s) {\n  s.messages = s.messages.concat([{ role: 'assistant', content: text }]).slice(-12);\n  s.updated = Date.now();\n}\nreturn [{ json: { output: text } }];\n"
+      },
+      "id": "69526e01-b5ff-5720-a3c1-3709be96466b",
+      "name": "Answer the customer",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        960,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Intake: chat\nA public chat page. Each customer message becomes one ticket with channel `chat`, carrying the conversation so far.\n\n- Auto-reply: shown in the chat.\n- Handoff: the chat says a person will reply. The draft is never shown.\n- Failure: the chat apologises. The ticket row says `failed`.\n\nA person can only answer later by email, so the welcome message asks for the order email.",
+        "height": 250,
+        "width": 600
+      },
+      "id": "0bce0fa7-3f10-5296-add4-1a52dca14743",
+      "name": "Note 1",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        220,
+        20
+      ]
+    }
+  ],
+  "connections": {
+    "Chat": {
+      "main": [
+        [
+          {
+            "node": "Build ticket",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build ticket": {
+      "main": [
+        [
+          {
+            "node": "Process ticket",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Process ticket": {
+      "main": [
+        [
+          {
+            "node": "Answer the customer",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "saveManualExecutions": true,
+    "saveDataErrorExecution": "all",
+    "saveDataSuccessExecution": "all",
+    "saveExecutionProgress": true,
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": []
+}

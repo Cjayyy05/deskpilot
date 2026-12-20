@@ -1,0 +1,64 @@
+ Ticket ID ,Created,Customer  Email,Channel,Category ,Subject,Message
+RT-1001,2026-10-01 09:12,mara.quinlan@example.com,web form,Order Status,Where is my order?,"Hi, I ordered the Ridgeline Daypack last week and still have no tracking. Order LS-58211."
+RT-1002,10/01/2026 10:40,devon.ashby@example.net,Email,shipping,Shipping to Alaska,Do you ship to Anchorage and how long does it take?
+RT-1003,"Oct 1, 2026",priya.lindqvist@example.org,chat,Returns,Return a mug set,"The Stoneware Mug Set arrived fine but the glaze is darker than the photos. Can I return it?"
+RT-1004,1 October 2026 14:05,tomas.ferreira@example.com,WEB,refund,Refund not received,I sent the Harbor Weekender Duffel back two weeks ago and still no refund.
+RT-1005,2026/10/02,kwame.osei@example.net,E-mail,Product Question,Lamp bulb,Does the Arc LED Desk Lamp use a replaceable bulb?
+RT-1006,02-Oct-2026 3:30 PM,li.wu@example.org,Live Chat,warranty claim,Headphones stopped charging,My Noise-Cancelling Headphones will not charge after five months.
+RT-1007,10/2/26,sofia.marchetti@example.com,webform,Billing,Charged twice,I see two charges for the same order on my card statement.
+RT-1008,2026-10-03T08:15:00Z,aaron.blake@example.net,email,Cancel order,Please cancel,I would like to cancel order LS-58340 before it ships.
+RT-1009,13/10/2026,nadia.haddad@example.org,chat,privacy,Delete my data,Please delete my account and all the personal data you hold about me.
+RT-1010,10/03/2026 9:00,jonas.berg@example.com,Web Form,Complaint,Very disappointed,Third time my order arrived late. This is not acceptable.
+RT-1011,Oct 3 2026 16:45,elena.voss@example.net,EMAIL,  shipping  ,Package marked delivered,Tracking says delivered but there is nothing at my door.
+RT-1012,"Saturday, October 3rd 2026",ravi.menon@example.com,chat,product,Notebook paper weight,What paper weight is the Dot-Grid Hardcover Notebook?
+RT-1013,2026-10-04,grace.okafor@example.org,web form,RETURNS,Wrong size tote,The Canvas Market Tote is smaller than I expected. How do I send it back?
+RT-1014,46300,hugo.lambert@example.net,email,Payment Issue,Card declined,My card keeps getting declined at checkout but the bank says it is fine.
+RT-1015,10/05/2026 11:20 AM,ines.carvalho@example.com,Chat,order-status,Order not shipped yet,"Ordered the Pour-Over Coffee Kit on Monday, it still says processing."
+RT-1016,5 Oct 2026,ben.whitaker@example.org,web,Where is my order,Tracking number?,Can you send me the tracking number for LS-58402?
+RT-1017,2026-10-05 13:02,chloe.nakamura@example.net,email,Warranty,Fountain pen leaking,The Brass Fountain Pen leaks ink onto my fingers. It is two months old.
+RT-1018,yesterday,owen.price@example.com,chat,Other,Gift wrapping,Do you offer gift wrapping?
+RT-1019,2026-10-06 08:30,amara.diallo@example.org,web form,Refunds,Refund for damaged candle,"The Cedar and Fig Soy Candle arrived cracked. I want my money back, not a replacement."
+RT-1020,10/06/2026,felix.braun@example.net,email,Order Change,Change delivery address,I moved. Can you change the address on order LS-58455?
+RT-1021,Oct 6 2026 2pm,yuki.tanaka@example.com,chat,complaints,Rude driver,"The courier was rude and threw the box over the fence."
+RT-1022,2026-10-12 11:05,marcus.reed@example.org,web form,shipping,International shipping,Do you ship to Canada?
+RT-1023,07/10/2026,lucia.romero@example.net,Email,Feedback,Love the blanket,"Just wanted to say the Linen Throw Blanket is lovely. That's all!"
+RT-1024,2026-10-07 17:45,daniel.cho@example.com,chat,Account,Cannot log in,I reset my password twice and still cannot log in.
+RT-1025,October 8 2026,hannah.berg@example.org,web form,Product Question,Keyboard switches ,Which switches does the Low-Profile Mechanical Keyboard use?
+RT-1026,2026-10-08,sam.adeyemi@example.net,Email,Returns and Exchanges,Exchange planter,Can I exchange the Ceramic Planter for a larger one?
+RT-1027,10/8/2026 9:15,noor.rahman@example.com,web form,TRACKING,Stuck in transit,My parcel has been in transit for nine days.
+RT-1028,2026-10-09 10:00,isaac.morgan@example.org,email,legal,Lawyer letter,My lawyer will contact you about the lamp that overheated.
+RT-1029,09 Oct 2026,zoe.fischer@example.net,chat,shipping ,Express shipping cost,How much is express shipping to Texas?
+RT-1030,2026-10-09 15:30,leo.santos@example.com,web form,Refund Request,Refund for late order,The order came a week late. I want a refund of the shipping fee.
+RT-1031,10/10/2026,maya.patel@example.org,Phone,Order Status,Order status please,Can you tell me where order LS-58511 is?
+RT-1032,2026-10-10 12:12,ethan.kowalski@example.net,email,Defect,Bottle lid broken,The lid of my Insulated Bottle snapped on the first day.
+RT-1033,Oct 11 2026,ava.lindgren@example.com,chat,Cancellation,Cancel subscription,Please cancel my order and do not charge me again.
+RT-1034,2026-10-11,james.oduya@example.org,web form,Invoice,Need an invoice,Can I get an invoice with my company name for order LS-58530?
+RT-1035,11/10/2026 4:45 PM,clara.jensen@example.net,email,Misc,Store location,Do you have a physical shop I can visit?
+RT-1036,2026-10-12 09:40,rohan.iyer@example.com,web form,Delivery,Delivery window,Can I choose a delivery window?
+RT-1037,12-Oct-2026,emma.rossi@example.org,chat,Product,Desk mat size,What are the dimensions of the Wool Felt Desk Mat?
+RT-1038,2026-10-13 14:20,tariq.hassan@example.net,Email,GDPR,Copy of my data,Please send me a copy of all personal data you hold about me.
+RT-1039,10/13/2026,olivia.grant@example.com,web form,complaint,Waited too long,I emailed three times and nobody answered.
+RT-1040,2026-10-14 10:10,nikolai.petrov@example.org,chat,Order Status,Partial delivery,"I only got half of my order.
+
+
+Where is the rest?  "
+RT-1041,14 October 2026 08:05,freya.holm@example.net,email,Payment,Promo code,My promo code did not apply at checkout.
+RT-1042,2026-10-14 16:00,mateo.garcia@example.com,web form,Shipping Address,Wrong address,I typed the wrong street number. Can you fix it before it ships?
+RT-1043,TBD,keisha.morris@example.org,chat,,No category,Hello? Is anyone there?
+RT-1044,2026-10-15 09:00,arjun.nair@example.net,email,Returns,Return headphones,I want to return the headphones. They are too tight.
+RT-1045,10/15/2026 1:30 PM,sienna.clarke@example.com,web form,Pre-Sales,Bulk order,Do you offer discounts for 50 notebooks for my team?
+RT-1046,2026-10-16,victor.leblanc@example.org,chat,Account,Change email,How do I change the email on my account?
+RT-1047,Oct 16 2026 11:11,ruby.chen@example.net,email,Warranty Claim,Lamp flickers,The Arc LED Desk Lamp flickers at low brightness.
+RT-1048,2026-10-17 13:30,kofi.mensah@example.com,web form,sustainability,Packaging,Is your packaging	plastic free?​
+RT-1049,17/10/2026 18:00,alice.dupont@example.org,EMAIL,order status,Order delayed,My order was due yesterday and has not arrived.
+RT-1003,"Oct 1, 2026",priya.lindqvist@example.org,chat,Returns,Return a mug set,"The Stoneware Mug Set arrived fine but the glaze is darker than the photos. Can I return it?"
+RT-1010,10/03/2026 9:00,jonas.berg@example.com,Web Form,Complaint,Very disappointed,Third time my order arrived late. This is not acceptable.
+RT-1017,2026-10-05 13:02,chloe.nakamura@example.net,email,Warranty,Fountain pen leaking,The Brass Fountain Pen leaks ink onto my fingers. It is two months old.
+RT-1029,09 Oct 2026,zoe.fischer@example.net,chat,shipping ,Express shipping cost,How much is express shipping to Texas?
+RT-1041,14 October 2026 08:05,freya.holm@example.net,email,Payment,Promo code,My promo code did not apply at checkout.
+,,,,,,
+   ,  , ,	,,,
+ RT-1005 ,2026/10/02,KWAME.OSEI@EXAMPLE.NET ,E-mail,Product Question,Lamp  bulb,Does the Arc LED Desk Lamp  use a replaceable bulb?
+RT-1022,10/12/2026 11:05 AM,marcus.reed@example.org,web form,shipping,International shipping,Do you ship to Canada?
+RT-1036,2026-10-12 09:40,rohan.iyer@example.com,Web Form,delivery,Delivery window,Can I choose a delivery window?
+RT-1044,2026-10-15 09:20,arjun.nair@example.net,chat,Refund,Refund for headphones,"Actually, can I just get a refund instead of a return?"

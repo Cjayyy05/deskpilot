@@ -99,7 +99,7 @@ The eval runner takes any `Callable[[TicketInput], TicketResult]`. Its own tests
 
 Tab names and `Tickets` columns are in [ARCHITECTURE.md](ARCHITECTURE.md).
 
-The Sheet menu calls one n8n webhook. Its URL and secret live in Script Properties, never in the code.
+The Sheet menu calls one n8n webhook at `POST /webhook/deskpilot/sheet-action`. Its full URL and secret live in Script Properties, never in the code.
 
 ```json
 {
@@ -110,7 +110,16 @@ The Sheet menu calls one n8n webhook. Its URL and secret live in Script Properti
 }
 ```
 
-`action` is one of `approve`, `edit`, `reject`, `retry`. The request carries the header `X-DeskPilot-Key`.
+`action` is one of `approve`, `edit`, `reject`, `retry`. The request carries the header `X-DeskPilot-Key`. For `approve`, n8n copies `draft_reply` into `final_reply`.
+
+| Status | Meaning | Body |
+| --- | --- | --- |
+| `200` | Action completed | `{"ok": true, "status": "...", "message": "..."}` |
+| `403` | Missing or wrong `X-DeskPilot-Key` (from n8n Header Auth) | n8n auth refusal |
+| `409` | Ticket is in the wrong state or already handled | `{"ok": false, "message": "..."}` |
+| `422` | Invalid request body, missing `final_reply` on edit, or unknown ticket | `{"ok": false, "message": "..."}` |
+| `500` | Sheet read/update error (including reply sent but row not updated) | `{"ok": false, "message": "..."}` |
+| `502` | Customer reply could not be sent | `{"ok": false, "message": "..."}` |
 
 ## The benchmark adapter
 

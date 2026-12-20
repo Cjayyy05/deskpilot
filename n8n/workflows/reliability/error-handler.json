@@ -1,0 +1,214 @@
+{
+  "id": "dpRelErrHandler1",
+  "name": "DeskPilot - Error handler",
+  "active": false,
+  "nodes": [
+    {
+      "name": "Error Trigger",
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        300
+      ],
+      "parameters": {},
+      "id": "b05ad069-8172-4d72-aa59-c7562eaf6b49"
+    },
+    {
+      "name": "Settings",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        220,
+        300
+      ],
+      "parameters": {
+        "mode": "manual",
+        "assignments": {
+          "assignments": [
+            {
+              "id": "126b4393-1c5f-42aa-a0a2-c057dd8ee045",
+              "name": "N8N_EDITOR_URL",
+              "value": "http://localhost:5678",
+              "type": "string"
+            },
+            {
+              "id": "3ec655d1-2967-442b-a6c3-fcdaf5af1957",
+              "name": "REPEAT_WINDOW_MINUTES",
+              "value": 10,
+              "type": "number"
+            }
+          ]
+        },
+        "includeOtherFields": false,
+        "options": {}
+      },
+      "id": "868acaed-ab24-4176-a037-6ab7e06c698e"
+    },
+    {
+      "name": "Build alert",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        440,
+        300
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Error handler: turn n8n's error data into one alert.\r\n// n8n sends one of two shapes (checked in n8n 3.6.8 source, execute-error-workflow.js):\r\n//   a failed run:        { execution: { id, url, error, lastNodeExecuted, mode, retryOf }, workflow: { id, name } }\r\n//   a trigger that died: { trigger: { error, mode }, workflow: { id, name } }\r\n// Identical failures (same workflow, node and message) inside REPEAT_WINDOW_MINUTES are counted,\r\n// not sent again, so a broken service does not send one message per ticket.\r\n\r\nconst S = $('Settings').first().json;\r\nconst e = $('Error Trigger').first().json;\r\nconst now = new Date();\r\nconst editor = String(S.N8N_EDITOR_URL || 'http://localhost:5678').replace(/\\/+$/, '');\r\nconst windowMin = Number.isFinite(Number(S.REPEAT_WINDOW_MINUTES)) ? Number(S.REPEAT_WINDOW_MINUTES) : 10;\r\n\r\nconst wf = e.workflow || {};\r\nconst isTrigger = !!e.trigger && !e.execution;\r\nconst err = (isTrigger ? e.trigger.error : (e.execution || {}).error) || {};\r\nconst node = isTrigger\r\n  ? ((err.node && err.node.name) || 'the trigger')\r\n  : ((e.execution || {}).lastNodeExecuted || (err.node && err.node.name) || 'unknown node');\r\nconst message = String(err.message || 'No error message was given').slice(0, 500);\r\nconst description = err.description ? String(err.description).slice(0, 300) : '';\r\nconst link = (!isTrigger && e.execution && e.execution.url)\r\n  ? e.execution.url\r\n  : wf.id ? `${editor}/workflow/${wf.id}` : editor;\r\n\r\n// Repeat guard. Static data is saved for error-mode runs (not for manual test runs).\r\nconst state = $getWorkflowStaticData('global');\r\nstate.recent = state.recent || {};   // signature -> { firstAt, count of repeats not sent }\r\nstate.expired = state.expired || {}; // signature -> repeats from a window that has ended\r\nconst sig = `${wf.id}|${node}|${message}`.slice(0, 300);\r\nfor (const [k, v] of Object.entries(state.recent)) {\r\n  if (now - new Date(v.firstAt) > windowMin * 60000) {\r\n    if (v.count > 0) state.expired[k] = (state.expired[k] || 0) + v.count;\r\n    delete state.recent[k];\r\n  }\r\n}\r\nif (windowMin > 0 && state.recent[sig]) {\r\n  state.recent[sig].count += 1;\r\n  return []; // already alerted inside the window: counted, not sent\r\n}\r\nconst suppressedBefore = state.expired[sig] || 0;\r\ndelete state.expired[sig];\r\nif (windowMin > 0) state.recent[sig] = { firstAt: now.toISOString(), count: 0 };\r\n\r\nconst lines = [\r\n  `Workflow: ${wf.name || '(unknown)'}${wf.id ? ` (id ${wf.id})` : ''}`,\r\n  `Failed node: ${node}`,\r\n  `Error: ${message}`,\r\n];\r\nif (description) lines.push(`Detail: ${description}`);\r\nif (isTrigger) lines.push('The trigger itself failed, so this workflow may not be receiving anything until it is fixed and published again.');\r\nif (!isTrigger && e.execution) {\r\n  lines.push(`Execution: ${e.execution.id} (mode ${e.execution.mode || 'unknown'})${e.execution.retryOf ? `, a retry of ${e.execution.retryOf}` : ''}`);\r\n}\r\nif (suppressedBefore) lines.push(`The same failure also happened ${suppressedBefore} more time(s) recently; those were not sent separately.`);\r\nif (windowMin > 0) lines.push(`Further identical failures in the next ${windowMin} minutes will be counted, not sent.`);\r\n\r\nreturn [{\r\n  json: {\r\n    title: `${isTrigger ? 'Trigger failed' : 'Run failed'}: ${wf.name || 'unknown workflow'}`,\r\n    message: lines.join('\\n'),\r\n    severity: 'critical',\r\n    source: 'DeskPilot - Error handler',\r\n    link,\r\n  },\r\n}];\n"
+      },
+      "id": "1404935e-ee02-4530-ab02-905bcebcff29"
+    },
+    {
+      "name": "Send alert",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        660,
+        300
+      ],
+      "parameters": {
+        "source": "database",
+        "workflowId": {
+          "__rl": true,
+          "value": "dpRelSendAlert01",
+          "mode": "list",
+          "cachedResultName": "DeskPilot - Send alert",
+          "cachedResultUrl": "/workflow/dpRelSendAlert01"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "title": "={{ $json.title }}",
+            "message": "={{ $json.message }}",
+            "severity": "={{ $json.severity }}",
+            "source": "={{ $json.source }}",
+            "link": "={{ $json.link }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "title",
+              "displayName": "title",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "message",
+              "displayName": "message",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "severity",
+              "displayName": "severity",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "source",
+              "displayName": "source",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "link",
+              "displayName": "link",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "fe00165f-bb1b-4b85-abdc-9cd4c493e796"
+    },
+    {
+      "name": "About this workflow",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -40,
+        -60
+      ],
+      "parameters": {
+        "content": "## Error handler\nRuns by itself whenever another workflow fails in production, and sends one alert: workflow, failed node, error and a link to the run.\n\n1. **Publish** this workflow. n8n skips an error workflow that is not published, without any warning.\n2. In **every other** DeskPilot workflow: Settings > Error workflow > choose this one, save, publish again.\n\nManual test runs never trigger it. Repeats of the same failure within `REPEAT_WINDOW_MINUTES` are counted, not sent.",
+        "width": 560,
+        "height": 300,
+        "color": 7
+      },
+      "id": "05fff4e0-2f13-4b29-a652-9ebc1f05e48d"
+    }
+  ],
+  "connections": {
+    "Error Trigger": {
+      "main": [
+        [
+          {
+            "node": "Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Settings": {
+      "main": [
+        [
+          {
+            "node": "Build alert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build alert": {
+      "main": [
+        [
+          {
+            "node": "Send alert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "pinData": {},
+  "meta": {
+    "deskpilot": "reliability",
+    "builtFor": "n8n 3.6.8"
+  },
+  "tags": []
+}

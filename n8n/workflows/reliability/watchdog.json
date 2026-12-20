@@ -1,0 +1,636 @@
+{
+  "id": "dpRelWatchdog001",
+  "name": "DeskPilot - Watchdog",
+  "active": false,
+  "nodes": [
+    {
+      "name": "Every 5 minutes",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        300
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes",
+              "minutesInterval": 5
+            }
+          ]
+        }
+      },
+      "id": "ff50285c-e5f9-4222-aa36-fea4bf0cb6ed"
+    },
+    {
+      "name": "Settings",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        220,
+        300
+      ],
+      "parameters": {
+        "mode": "manual",
+        "assignments": {
+          "assignments": [
+            {
+              "id": "126b4393-1c5f-42aa-a0a2-c057dd8ee045",
+              "name": "N8N_EDITOR_URL",
+              "value": "http://localhost:5678",
+              "type": "string"
+            },
+            {
+              "id": "656a87d9-f663-46b9-a773-c14e751b29b8",
+              "name": "AGENT_HEALTH_URL",
+              "value": "http://agent:8000/health",
+              "type": "string"
+            },
+            {
+              "id": "272eed0d-ed9a-4b44-a3d5-036ea5ddf1e7",
+              "name": "HEARTBEAT_URL",
+              "value": "REPLACE_ME_HEARTBEAT_URL",
+              "type": "string"
+            },
+            {
+              "id": "ea0773d3-4f13-417e-ad25-c5bb658fccc5",
+              "name": "SHEET_ID",
+              "value": "REPLACE_ME_SHEET_ID",
+              "type": "string"
+            },
+            {
+              "id": "44dcb7d3-fa6b-4d4b-ad4d-c125ce9a5652",
+              "name": "TICKETS_TAB",
+              "value": "Tickets",
+              "type": "string"
+            },
+            {
+              "id": "6d0631aa-e16c-4fd7-a326-1ea97a58e6c6",
+              "name": "ERROR_HANDLER_NAME",
+              "value": "DeskPilot - Error handler",
+              "type": "string"
+            },
+            {
+              "id": "f30fd2af-1ef2-49cb-ad12-d0a99c38862c",
+              "name": "SEND_ALERT_NAME",
+              "value": "DeskPilot - Send alert",
+              "type": "string"
+            },
+            {
+              "id": "cbaa56d9-f6a4-47fb-a8fe-b216ea73447a",
+              "name": "EXPECTED_RUNS",
+              "value": "{\"DeskPilot - Weekly report\":10140}",
+              "type": "object"
+            },
+            {
+              "id": "7bced86f-46e2-4514-aac3-3b5500c7e3ba",
+              "name": "WATCH_OUTPUTS",
+              "value": "{}",
+              "type": "object"
+            },
+            {
+              "id": "72fdf8db-a385-4058-a4ea-30cb0b68a7be",
+              "name": "EXEMPT_FROM_ERROR_HANDLER",
+              "value": [],
+              "type": "array"
+            },
+            {
+              "id": "e1ebf573-692a-4e51-a6aa-27fadf664050",
+              "name": "STUCK_MINUTES",
+              "value": 10,
+              "type": "number"
+            },
+            {
+              "id": "1e3c2abb-b839-4571-a22f-09ba58b06f06",
+              "name": "LONG_RUNNING_MINUTES",
+              "value": 15,
+              "type": "number"
+            },
+            {
+              "id": "a3b13d46-d906-42e0-ada5-1ef7097638ef",
+              "name": "EXECUTIONS_PER_WORKFLOW",
+              "value": 20,
+              "type": "number"
+            },
+            {
+              "id": "d8b7ef72-059c-48b4-a319-c9f5c5b61cd1",
+              "name": "INCIDENT_HISTORY_DAYS",
+              "value": 35,
+              "type": "number"
+            }
+          ]
+        },
+        "includeOtherFields": false,
+        "options": {}
+      },
+      "id": "ccf6609d-1bea-46ad-a059-0cd9475227ca"
+    },
+    {
+      "name": "Get all workflows",
+      "type": "n8n-nodes-base.n8n",
+      "typeVersion": 1,
+      "position": [
+        440,
+        300
+      ],
+      "parameters": {
+        "resource": "workflow",
+        "operation": "getAll",
+        "returnAll": true,
+        "filters": {},
+        "requestOptions": {}
+      },
+      "executeOnce": true,
+      "onError": "continueRegularOutput",
+      "alwaysOutputData": true,
+      "id": "3dc17728-089b-4b5e-a037-0452e9d7b677"
+    },
+    {
+      "name": "List workflows to inspect",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        660,
+        300
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// One item per published workflow to inspect (all except this watchdog), for the next step.\n// Always returns at least one item, so the steps after it still run when the API failed:\n// an empty id makes the next step read recent executions of all workflows, which is harmless.\nconst isPublished = (w) => (w.activeVersionId !== undefined ? w.activeVersionId !== null : !!w.active);\nconst wfs = $input.all().map((i) => i.json).filter((w) => w && w.id && !w.isArchived && isPublished(w) && w.id !== $workflow.id);\nreturn wfs.length ? wfs.map((w) => ({ json: { id: w.id, name: w.name } })) : [{ json: { id: '', name: '(nothing to inspect)' } }];\n"
+      },
+      "id": "41450e10-ca07-4f66-a393-f291e00a5674"
+    },
+    {
+      "name": "Get recent executions",
+      "type": "n8n-nodes-base.n8n",
+      "typeVersion": 1,
+      "position": [
+        880,
+        300
+      ],
+      "parameters": {
+        "resource": "execution",
+        "operation": "getAll",
+        "returnAll": false,
+        "limit": "={{ $('Settings').first().json.EXECUTIONS_PER_WORKFLOW }}",
+        "filters": {
+          "workflowId": {
+            "__rl": true,
+            "value": "={{ $json.id }}",
+            "mode": "id"
+          }
+        },
+        "options": {
+          "activeWorkflows": true
+        },
+        "requestOptions": {}
+      },
+      "onError": "continueRegularOutput",
+      "alwaysOutputData": true,
+      "id": "add308a1-b401-4cd5-ad82-71c05fd4d21f"
+    },
+    {
+      "name": "Check agent service",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1100,
+        300
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $('Settings').first().json.AGENT_HEALTH_URL }}",
+        "options": {
+          "timeout": 5000,
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true
+            }
+          }
+        }
+      },
+      "executeOnce": true,
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 3000,
+      "onError": "continueRegularOutput",
+      "alwaysOutputData": true,
+      "id": "6cbb6e47-853a-4f69-adf6-fb6f1c2018f3"
+    },
+    {
+      "name": "Read tickets in processing",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1320,
+        300
+      ],
+      "parameters": {
+        "authentication": "oAuth2",
+        "resource": "sheet",
+        "operation": "read",
+        "documentId": {
+          "__rl": true,
+          "value": "={{ $('Settings').first().json.SHEET_ID }}",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "={{ $('Settings').first().json.TICKETS_TAB }}",
+          "mode": "name"
+        },
+        "filtersUI": {
+          "values": [
+            {
+              "lookupColumn": "status",
+              "lookupValue": "processing"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "executeOnce": true,
+      "onError": "continueRegularOutput",
+      "alwaysOutputData": true,
+      "id": "0dc5346c-6af0-433d-aded-ec9c6e0aa447"
+    },
+    {
+      "name": "Evaluate checks",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1540,
+        300
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Watchdog: evaluate every check, compare with what was already open, and decide what to say.\r\n// Reads the nodes before it by name. Keeps its memory in workflow static data, which n8n saves\r\n// only for production runs (schedule), not for manual test runs.\r\n// Output: one item. Nothing here sends anything; the nodes after it do.\r\n\r\nconst S = $('Settings').first().json;\r\nconst now = new Date();\r\nconst nowIso = now.toISOString();\r\nconst state = $getWorkflowStaticData('global');\r\nstate.open = state.open || {};\r\nstate.incidents = state.incidents || [];\r\nstate.processingSeen = state.processingSeen || {};\r\n\r\nconst isSet = (v) =>\r\n  v !== undefined && v !== null && String(v).trim() !== '' && !String(v).startsWith('REPLACE_ME_');\r\nconst num = (v, d) => (Number.isFinite(Number(v)) && String(v).trim() !== '' ? Number(v) : d);\r\nconst asObject = (v, d) => {\r\n  if (v && typeof v === 'object') return v;\r\n  if (typeof v === 'string' && v.trim()) {\r\n    try { return JSON.parse(v); } catch (e) { return d; }\r\n  }\r\n  return d;\r\n};\r\nconst asList = (v) => {\r\n  if (Array.isArray(v)) return v;\r\n  const parsed = asObject(v, null);\r\n  if (Array.isArray(parsed)) return parsed;\r\n  return typeof v === 'string' && v.trim() ? v.split(',').map((s) => s.trim()).filter(Boolean) : [];\r\n};\r\nconst safeAll = (nodeName) => {\r\n  try { return $(nodeName).all().map((i) => i.json); } catch (e) { return null; }\r\n};\r\nconst minutesBetween = (a, b) => Math.round((b - a) / 60000);\r\nconst editor = String(S.N8N_EDITOR_URL || 'http://localhost:5678').replace(/\\/+$/, '');\r\nconst wfLink = (id) => `${editor}/workflow/${id}`;\r\nconst execLink = (wfId, execId) => `${editor}/workflow/${wfId}/executions/${execId}`;\r\n\r\nconst STUCK_MINUTES = num(S.STUCK_MINUTES, 10);\r\nconst LONG_RUNNING_MINUTES = num(S.LONG_RUNNING_MINUTES, 15);\r\nconst EXPECTED_RUNS = asObject(S.EXPECTED_RUNS, {});\r\nconst WATCH_OUTPUTS = asObject(S.WATCH_OUTPUTS, {});\r\nconst EXEMPT = asList(S.EXEMPT_FROM_ERROR_HANDLER);\r\nconst selfId = $workflow.id;\r\n\r\n// \"First run\" of this watchdog (no memory yet): look back one interval's worth only.\r\nconst lastRunAt = state.lastRunAt ? new Date(state.lastRunAt) : new Date(now.getTime() - num(S.FIRST_RUN_LOOKBACK_MINUTES, 10) * 60000);\r\n\r\nconst problems = {}; // key -> { severity, title, detail, link }\r\nconst raise = (key, severity, title, detail, link) => { problems[key] = { severity, title, detail: detail || '', link: link || '' }; };\r\nconst keep = (key) => { if (state.open[key]) problems[key] = state.open[key]; }; // no new evidence either way\r\nconst checks = {}; // check name -> 'ok' | 'problem' | 'not running: why'\r\n\r\n// ---------- 1. Can the watchdog read n8n itself? ----------\r\n// When an n8n-node step fails, n8n 3.6.8 passes its INPUT item through (checked in a real run),\r\n// sometimes with an \"error\" field. So an item that does not look like the expected output is a failure.\r\nconst wfRaw = safeAll('Get all workflows') || [];\r\nconst apiError = wfRaw.find((w) => w && (w.error || (!w.id && Object.keys(w).length > 0)));\r\nconst workflows = wfRaw.filter((w) => w && w.id && w.name && !w.isArchived);\r\nconst apiOk = !apiError && workflows.length > 0;\r\nif (!apiOk) {\r\n  raise('n8n_api', 'critical', 'Watchdog cannot read the n8n API',\r\n    'The \"Get all workflows\" step failed, so the error-handler, missed-run, failed-run and empty-run checks did not run. ' +\r\n    'Check the \"DeskPilot n8n API\" credential (API key and base URL). Detail: ' +\r\n    (apiError && apiError.error ? JSON.stringify(apiError.error).slice(0, 300) : 'the step failed or returned no workflows; open this watchdog run to see its error.'));\r\n  checks.n8n_api = 'problem';\r\n} else {\r\n  checks.n8n_api = 'ok';\r\n}\r\n\r\nconst isPublished = (w) => (w.activeVersionId !== undefined ? w.activeVersionId !== null : !!w.active);\r\nconst byName = (name) => workflows.filter((w) => w.name === name);\r\n\r\n// ---------- 2. Error handler: exists, published, has a live Error Trigger, attached everywhere ----------\r\nlet errorHandler = null;\r\nlet errorHandlerHealthy = false;\r\nif (apiOk) {\r\n  const ehName = S.ERROR_HANDLER_NAME || 'DeskPilot - Error handler';\r\n  const found = byName(ehName);\r\n  if (found.length === 0) {\r\n    raise('eh_missing', 'critical', 'Error handler workflow not found',\r\n      `No workflow is named \"${ehName}\". Failed runs are not being alerted. Import it, or fix ERROR_HANDLER_NAME in the watchdog Settings.`);\r\n  } else {\r\n    if (found.length > 1) {\r\n      raise('eh_duplicate', 'warning', 'More than one error handler workflow',\r\n        `${found.length} workflows are named \"${ehName}\". The watchdog uses the published one; rename or archive the others.`);\r\n    }\r\n    errorHandler = found.find(isPublished) || found[0];\r\n    const hasTrigger = (errorHandler.nodes || []).some((n) => n.type === 'n8n-nodes-base.errorTrigger' && n.disabled !== true);\r\n    if (!isPublished(errorHandler)) {\r\n      raise('eh_unpublished', 'critical', 'Error handler is not published',\r\n        'n8n only runs an error workflow that is published. Until it is, failed runs raise no alert. Open it and click Publish.',\r\n        wfLink(errorHandler.id));\r\n    } else if (!hasTrigger) {\r\n      raise('eh_no_trigger', 'critical', 'Error handler has no working Error Trigger',\r\n        'The error handler workflow has no enabled Error Trigger node, so it can never fire.', wfLink(errorHandler.id));\r\n    } else {\r\n      errorHandlerHealthy = true;\r\n    }\r\n  }\r\n  // Every published workflow except the error handler itself must name it as its error workflow.\r\n  for (const w of workflows) {\r\n    if (!isPublished(w)) continue;\r\n    if (errorHandler && w.id === errorHandler.id) continue;\r\n    if (EXEMPT.includes(w.name)) continue;\r\n    const set = w.settings && w.settings.errorWorkflow;\r\n    if (!errorHandler || set !== errorHandler.id) {\r\n      raise(`eh_not_attached:${w.id}`, 'warning', `\"${w.name}\" has no error handler attached`,\r\n        'If this workflow fails, nobody is told. Open it, go to Settings, set \"Error workflow\" to the error handler, save and publish again.',\r\n        wfLink(w.id));\r\n    }\r\n  }\r\n  checks.error_handler = Object.keys(problems).some((k) => k.startsWith('eh_')) ? 'problem' : 'ok';\r\n} else {\r\n  for (const k of Object.keys(state.open)) if (k.startsWith('eh_')) keep(k);\r\n  checks.error_handler = 'not running: n8n API unreadable';\r\n}\r\n\r\n// ---------- 3. Send alert sub-workflow must be published, or no alert can go out ----------\r\nlet alertsBroken = false;\r\nif (apiOk) {\r\n  const saName = S.SEND_ALERT_NAME || 'DeskPilot - Send alert';\r\n  const sa = byName(saName).find(isPublished) || byName(saName)[0];\r\n  if (!sa || !isPublished(sa)) {\r\n    alertsBroken = true;\r\n    raise('send_alert_unpublished', 'critical', 'Send alert workflow is missing or not published',\r\n      `Production runs only call published sub-workflows, so \"${saName}\" cannot deliver alerts. The heartbeat is withheld so the outside monitor notices.`);\r\n  }\r\n}\r\n\r\n// ---------- 4. Executions: failed, crashed, stuck running, successful-but-empty, missed ----------\r\nconst execRaw = safeAll('Get recent executions') || [];\r\n// A failed read passes the input item ({ id, name } of a workflow) through: it has a name but no workflowId.\r\nconst execError = execRaw.find((e) => e && (e.error || (e.name !== undefined && e.workflowId === undefined)));\r\nconst executions = execRaw.filter((e) => e && e.id && e.workflowId);\r\nconst execOk = apiOk && !execError;\r\nif (apiOk && execError) {\r\n  raise('n8n_api_executions', 'critical', 'Watchdog cannot read executions',\r\n    'The \"Get recent executions\" step failed, so the missed-run, failed-run and empty-run checks did not run. ' +\r\n    (execError.error ? 'Detail: ' + JSON.stringify(execError.error).slice(0, 300) : 'Open this watchdog run to see its error.'));\r\n}\r\nconst started = (e) => new Date(e.startedAt || e.createdAt || 0);\r\nconst execsOf = (id) => executions.filter((e) => e.workflowId === id).sort((a, b) => started(b) - started(a));\r\nconst nameOf = (id) => (workflows.find((w) => w.id === id) || {}).name || id;\r\n\r\n// Count the items a node produced in one execution. Returns null when the data is not available.\r\nfunction itemsOut(exec, nodeName) {\r\n  let data = exec.data;\r\n  if (!data || typeof data !== 'object' || !data.resultData) return null;\r\n  const rd = data.resultData;\r\n  const name = nodeName === '*' || !nodeName ? rd.lastNodeExecuted : nodeName;\r\n  if (!name) return null;\r\n  const runs = (rd.runData || {})[name];\r\n  if (!runs) return { node: name, items: 0 };\r\n  let n = 0;\r\n  for (const run of runs) for (const out of ((run.data || {}).main || [])) n += (out || []).length;\r\n  return { node: name, items: n };\r\n}\r\n\r\nif (execOk) {\r\n  const watchedIds = new Set(workflows.filter((w) => isPublished(w) && w.id !== selfId).map((w) => w.id));\r\n  for (const id of watchedIds) {\r\n    const w = workflows.find((x) => x.id === id);\r\n    const all = execsOf(id);\r\n    const fresh = all.filter((e) => started(e) > lastRunAt && e.mode !== 'manual');\r\n\r\n    // 4a. Failed or crashed runs. The error handler alerts on failures of attached workflows;\r\n    // this is the backstop for crashes (which do not reach it) and for unattached or broken handlers.\r\n    const attached = errorHandlerHealthy && w.settings && errorHandler && w.settings.errorWorkflow === errorHandler.id;\r\n    const bad = fresh.filter((e) => e.status === 'crashed' || (e.status === 'error' && !attached));\r\n    const key = `failed_runs:${id}`;\r\n    if (bad.length) {\r\n      raise(key, 'critical', `\"${w.name}\" had ${bad.length} failed or crashed run(s) the error handler did not report`,\r\n        bad.slice(0, 3).map((e) => `${e.status} at ${e.startedAt}`).join('; '), execLink(id, bad[0].id));\r\n    } else if (!fresh.some((e) => e.status === 'success')) {\r\n      keep(key);\r\n    }\r\n\r\n    // 4b. A run still \"running\" far longer than any normal run.\r\n    const longKey = `long_running:${id}`;\r\n    const long = all.filter((e) => (e.status === 'running' || e.status === 'new') && e.startedAt && minutesBetween(started(e), now) >= LONG_RUNNING_MINUTES);\r\n    if (long.length) {\r\n      raise(longKey, 'warning', `\"${w.name}\" has a run that has been going for over ${LONG_RUNNING_MINUTES} minutes`,\r\n        `Started ${long[0].startedAt}. It may be hung.`, execLink(id, long[0].id));\r\n    }\r\n\r\n    // 4c. Successful but empty. Only for workflows named in WATCH_OUTPUTS.\r\n    if (Object.prototype.hasOwnProperty.call(WATCH_OUTPUTS, w.name)) {\r\n      const emptyKey = `empty_success:${id}`;\r\n      const okRuns = fresh.filter((e) => e.status === 'success');\r\n      const empties = [];\r\n      let unreadable = 0;\r\n      for (const e of okRuns) {\r\n        const r = itemsOut(e, WATCH_OUTPUTS[w.name]);\r\n        if (r === null) unreadable++;\r\n        else if (r.items === 0) empties.push({ e, node: r.node });\r\n      }\r\n      if (empties.length) {\r\n        raise(emptyKey, 'critical', `\"${w.name}\" finished \"successful\" but produced nothing`,\r\n          `${empties.length} of ${okRuns.length} recent successful run(s) ended with 0 items at node \"${empties[0].node}\". A green run that did no work is still a failure.`,\r\n          execLink(id, empties[0].e.id));\r\n      } else if (okRuns.length === 0 || unreadable === okRuns.length) {\r\n        keep(emptyKey);\r\n      }\r\n      if (unreadable && unreadable === okRuns.length) {\r\n        raise(`empty_check_blind:${id}`, 'warning', `Cannot see the output of \"${w.name}\" runs`,\r\n          'Execution data was missing (not saved, redacted, or too large), so the empty-run check could not run. Check the workflow\\'s \"Save successful production executions\" setting.');\r\n      }\r\n    }\r\n  }\r\n\r\n  // 4d. Expected runs that did not happen (dead trigger, unpublished workflow, deleted workflow).\r\n  for (const [name, maxMinutesRaw] of Object.entries(EXPECTED_RUNS)) {\r\n    const maxMinutes = num(maxMinutesRaw, null);\r\n    if (maxMinutes === null) continue;\r\n    const matches = byName(name);\r\n    if (!matches.length) {\r\n      raise(`expected_missing:${name}`, 'critical', `Expected workflow \"${name}\" does not exist`,\r\n        'It is listed in EXPECTED_RUNS but no workflow has this name. It was renamed, archived or deleted.');\r\n      continue;\r\n    }\r\n    const w = matches.find(isPublished) || matches[0];\r\n    if (!isPublished(w)) {\r\n      raise(`not_published:${w.id}`, 'critical', `\"${name}\" is not published`,\r\n        'It is expected to run but is switched off, so it will never run.', wfLink(w.id));\r\n      continue;\r\n    }\r\n    const last = execsOf(w.id).find((e) => e.mode !== 'manual');\r\n    const since = last ? started(last) : new Date((w.activeVersion && w.activeVersion.createdAt) || w.updatedAt || 0);\r\n    const quiet = minutesBetween(since, now);\r\n    if (quiet > maxMinutes) {\r\n      raise(`missed_run:${w.id}`, 'critical', `\"${name}\" has not run for ${quiet} minutes`,\r\n        `It should run at least every ${maxMinutes} minutes. Its trigger may have died. ` +\r\n        (last ? `Last run: ${last.startedAt} (${last.status}).` : 'No run on record.'), wfLink(w.id));\r\n    }\r\n    if (w.settings && w.settings.saveDataSuccessExecution === 'none') {\r\n      raise(`missed_run_blind:${w.id}`, 'warning', `\"${name}\" does not save successful runs`,\r\n        'Its settings discard successful executions, so the missed-run check cannot see them and may raise false alarms.', wfLink(w.id));\r\n    }\r\n  }\r\n  checks.executions = 'ok';\r\n} else {\r\n  for (const k of Object.keys(state.open)) if (/^(failed_runs|long_running|empty_success|expected_missing|not_published|missed_run)/.test(k)) keep(k);\r\n  checks.executions = 'not running: n8n API unreadable';\r\n}\r\n\r\n// ---------- 5. Agent service health ----------\r\nconst health = (safeAll('Check agent service') || [])[0] || {};\r\nconst healthOk = health.statusCode === 200 && health.body && health.body.status === 'ok';\r\nif (!healthOk) {\r\n  const why = health.error\r\n    ? (health.error.message || JSON.stringify(health.error)).slice(0, 200)\r\n    : `HTTP ${health.statusCode}, body ${JSON.stringify(health.body).slice(0, 120)}`;\r\n  raise('agent_down', 'critical', 'Agent service is down',\r\n    `GET ${S.AGENT_HEALTH_URL} did not answer {\"status\": \"ok\"} (${why}). New tickets cannot be processed.`);\r\n}\r\nchecks.agent_service = healthOk ? 'ok' : 'problem';\r\n\r\n// ---------- 6. Tickets stuck in \"processing\" ----------\r\nconst sheetRows = safeAll('Read tickets in processing') || [];\r\nconst sheetError = sheetRows.find((r) => r && r.error);\r\nif (!isSet(S.SHEET_ID)) {\r\n  raise('gap_stuck_check', 'warning', 'Stuck-ticket check is not set up',\r\n    'SHEET_ID in the watchdog Settings is still a placeholder, so tickets stuck in \"processing\" are not detected.');\r\n  checks.stuck_tickets = 'not running: SHEET_ID not set';\r\n} else if (sheetRows.some((r) => r && !r.error && Object.keys(r).length > 0 && r.ticket_id === undefined)) {\r\n  // A switched-off step passes the previous step's data through; a wrong tab has no ticket_id column.\r\n  raise('gap_stuck_check', 'warning', 'Stuck-ticket check is not running',\r\n    'The \"Read tickets in processing\" step returned something other than ticket rows. It may be switched off, or TICKETS_TAB may name the wrong tab.');\r\n  checks.stuck_tickets = 'not running: no ticket rows';\r\n} else if (sheetError) {\r\n  raise('sheet_unreadable', 'critical', 'Watchdog cannot read the Tickets sheet',\r\n    'The \"Read tickets in processing\" step failed. Detail: ' + JSON.stringify(sheetError.error).slice(0, 300));\r\n  for (const k of Object.keys(state.open)) if (k.startsWith('stuck:')) keep(k);\r\n  checks.stuck_tickets = 'not running: sheet unreadable';\r\n} else {\r\n  const processing = sheetRows.filter((r) => r && r.ticket_id && String(r.status).trim() === 'processing');\r\n  const seenNow = {};\r\n  for (const r of processing) {\r\n    const id = String(r.ticket_id);\r\n    // Age is measured from when the watchdog first saw the row in \"processing\", because a retry\r\n    // puts an old ticket back into \"processing\" without changing received_at.\r\n    const firstSeen = state.processingSeen[id] || nowIso;\r\n    seenNow[id] = firstSeen;\r\n    const age = minutesBetween(new Date(firstSeen), now);\r\n    if (age >= STUCK_MINUTES) {\r\n      raise(`stuck:${id}`, 'critical', `Ticket ${id} is stuck in \"processing\"`,\r\n        `Seen in \"processing\" for at least ${age} minutes (received ${r.received_at || 'unknown'}). It needs a retry or a person.`);\r\n    }\r\n  }\r\n  state.processingSeen = seenNow;\r\n  checks.stuck_tickets = 'ok';\r\n}\r\n\r\n// ---------- 7. Outside heartbeat ----------\r\nconst heartbeatSet = isSet(S.HEARTBEAT_URL);\r\nif (!heartbeatSet) {\r\n  raise('gap_heartbeat', 'warning', 'Outside heartbeat is not set up',\r\n    'HEARTBEAT_URL in the watchdog Settings is still a placeholder. If n8n itself stops, nobody will be told.');\r\n}\r\n\r\n// ---------- Compare with what was already open ----------\r\nconst started_ = [];\r\nconst cleared = [];\r\nfor (const [key, p] of Object.entries(problems)) {\r\n  if (!state.open[key]) { started_.push({ key, ...p }); state.open[key] = { ...p, since: nowIso }; }\r\n  else state.open[key] = { ...state.open[key], ...p };\r\n}\r\nfor (const key of Object.keys(state.open)) {\r\n  if (!problems[key]) {\r\n    const p = state.open[key];\r\n    cleared.push({ key, ...p });\r\n    state.incidents.push({ key, title: p.title, severity: p.severity, startedAt: p.since, clearedAt: nowIso });\r\n    delete state.open[key];\r\n  }\r\n}\r\nfor (const p of started_) state.incidents.push({ key: p.key, title: p.title, severity: p.severity, startedAt: nowIso, clearedAt: null });\r\n// Keep only what the weekly report needs.\r\nconst keepAfter = now.getTime() - num(S.INCIDENT_HISTORY_DAYS, 35) * 86400000;\r\nstate.incidents = state.incidents.filter((i) => new Date(i.clearedAt || i.startedAt).getTime() >= keepAfter).slice(-500);\r\n\r\n// ---------- Build one message for this run ----------\r\nconst lines = [];\r\nconst sevIcon = { critical: '[!]', warning: '[?]' };\r\nif (started_.length) {\r\n  lines.push(`NEW PROBLEMS (${started_.length}):`);\r\n  for (const p of started_) lines.push(`${sevIcon[p.severity] || '-'} ${p.title}\\n    ${p.detail}${p.link ? `\\n    ${p.link}` : ''}`);\r\n}\r\nif (cleared.length) {\r\n  if (lines.length) lines.push('');\r\n  lines.push(`CLEARED (${cleared.length}):`);\r\n  for (const p of cleared) lines.push(`[ok] ${p.title} (open since ${p.since})`);\r\n}\r\nconst stillOpen = Object.keys(state.open).length - started_.length;\r\nif (lines.length && stillOpen > 0) lines.push('', `Still open from earlier: ${stillOpen}.`);\r\n\r\n// An alert that failed to send last time is repeated, so nothing is silently lost.\r\nif (state.undelivered && state.undelivered.message) {\r\n  lines.unshift(`(Repeating an alert that could not be delivered at ${state.undelivered.at}:)\\n${state.undelivered.message}\\n`);\r\n}\r\nconst sendAlert = lines.length > 0;\r\nconst anyCritical = started_.some((p) => p.severity === 'critical');\r\nconst title = started_.length\r\n  ? `DeskPilot watchdog: ${started_.length} new problem(s)${cleared.length ? `, ${cleared.length} cleared` : ''}`\r\n  : cleared.length ? `DeskPilot watchdog: ${cleared.length} problem(s) cleared` : 'DeskPilot watchdog: repeated alert';\r\nconst message = lines.join('\\n');\r\nif (sendAlert) state.undelivered = { at: nowIso, message: message.slice(0, 3000) };\r\nstate.lastRunAt = nowIso;\r\n\r\nreturn [{\r\n  json: {\r\n    sendAlert,\r\n    alertTitle: title,\r\n    alertMessage: message,\r\n    alertSeverity: started_.length ? (anyCritical ? 'critical' : 'warning') : 'resolved',\r\n    alertLink: `${editor}/workflow/${selfId}/executions`,\r\n    // No heartbeat when the alert path is known to be broken: the outside monitor then raises it.\r\n    sendHeartbeat: heartbeatSet && !alertsBroken,\r\n    heartbeatUrl: heartbeatSet ? String(S.HEARTBEAT_URL).trim() : '',\r\n    checks,\r\n    openProblems: Object.keys(state.open),\r\n    newProblems: started_.map((p) => p.key),\r\n    clearedProblems: cleared.map((p) => p.key),\r\n  },\r\n}];\n"
+      },
+      "id": "33941b76-2a04-44c7-a668-f7a7cfbb7d3a"
+    },
+    {
+      "name": "Anything to report?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1760,
+        300
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "c12ea733-9ecd-4211-ab39-234013bbaf56",
+              "leftValue": "={{ $json.sendAlert }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "b4ffcdd0-2d52-4d68-a770-b2c9ca39f8c1"
+    },
+    {
+      "name": "Send alert",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        1980,
+        160
+      ],
+      "parameters": {
+        "source": "database",
+        "workflowId": {
+          "__rl": true,
+          "value": "dpRelSendAlert01",
+          "mode": "list",
+          "cachedResultName": "DeskPilot - Send alert",
+          "cachedResultUrl": "/workflow/dpRelSendAlert01"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "title": "={{ $json.alertTitle }}",
+            "message": "={{ $json.alertMessage }}",
+            "severity": "={{ $json.alertSeverity }}",
+            "source": "=DeskPilot - Watchdog",
+            "link": "={{ $json.alertLink }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "title",
+              "displayName": "title",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "message",
+              "displayName": "message",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "severity",
+              "displayName": "severity",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "source",
+              "displayName": "source",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "link",
+              "displayName": "link",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "9556a53f-7d2f-4328-a404-1c9a342d6b9a"
+    },
+    {
+      "name": "Mark alert delivered",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2200,
+        160
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Reached only when Send alert finished without error: forget the copy kept for repeating.\nconst state = $getWorkflowStaticData('global');\nstate.undelivered = null;\nreturn [{ json: { delivered: true, at: new Date().toISOString() } }];\n"
+      },
+      "id": "b5d85e7f-56b9-41a2-a081-c1d47e56ece2"
+    },
+    {
+      "name": "Heartbeat set up?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2420,
+        300
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "d9cc0110-3269-4b11-a8dc-a6df2ae47166",
+              "leftValue": "={{ $('Evaluate checks').first().json.sendHeartbeat }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "0b765b78-468c-4f4f-a789-b75c1eefe6bd"
+    },
+    {
+      "name": "Ping heartbeat",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2640,
+        280
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $('Evaluate checks').first().json.heartbeatUrl }}",
+        "options": {
+          "timeout": 10000
+        }
+      },
+      "executeOnce": true,
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "id": "0b219501-aa48-490a-a281-f03d2c8a980e"
+    },
+    {
+      "name": "About this workflow",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -40,
+        -200
+      ],
+      "parameters": {
+        "content": "## Watchdog\nEvery 5 minutes it checks that DeskPilot is really working, and alerts when a problem **starts** and when it **clears** (never the same alert twice).\n\nChecks: n8n API readable, error handler published and attached to every published workflow, Send alert published, failed or crashed runs the error handler missed, runs hung for too long, \"successful\" runs that produced nothing (`WATCH_OUTPUTS`), workflows that should have run and did not (`EXPECTED_RUNS`), the agent service `/health`, tickets stuck in `processing`.\n\nAt the end it pings `HEARTBEAT_URL`, an outside service that alerts you if the pings stop (n8n down, watchdog stopped, or alerts failing).\n\nSetup: credentials **DeskPilot n8n API** and **DeskPilot Google Sheets**, fill the `REPLACE_ME_...` values in Settings, publish. See n8n/RELIABILITY.md.",
+        "width": 700,
+        "height": 440,
+        "color": 7
+      },
+      "id": "2adab9c7-1000-4059-ae8c-459cb956eb37"
+    }
+  ],
+  "connections": {
+    "Every 5 minutes": {
+      "main": [
+        [
+          {
+            "node": "Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Settings": {
+      "main": [
+        [
+          {
+            "node": "Get all workflows",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get all workflows": {
+      "main": [
+        [
+          {
+            "node": "List workflows to inspect",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "List workflows to inspect": {
+      "main": [
+        [
+          {
+            "node": "Get recent executions",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get recent executions": {
+      "main": [
+        [
+          {
+            "node": "Check agent service",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check agent service": {
+      "main": [
+        [
+          {
+            "node": "Read tickets in processing",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read tickets in processing": {
+      "main": [
+        [
+          {
+            "node": "Evaluate checks",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Evaluate checks": {
+      "main": [
+        [
+          {
+            "node": "Anything to report?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Anything to report?": {
+      "main": [
+        [
+          {
+            "node": "Send alert",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Heartbeat set up?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send alert": {
+      "main": [
+        [
+          {
+            "node": "Mark alert delivered",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mark alert delivered": {
+      "main": [
+        [
+          {
+            "node": "Heartbeat set up?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Heartbeat set up?": {
+      "main": [
+        [
+          {
+            "node": "Ping heartbeat",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "errorWorkflow": "dpRelErrHandler1",
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "pinData": {},
+  "meta": {
+    "deskpilot": "reliability",
+    "builtFor": "n8n 3.6.8"
+  },
+  "tags": []
+}
