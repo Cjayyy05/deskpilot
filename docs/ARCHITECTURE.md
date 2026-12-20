@@ -246,9 +246,11 @@ These were read from the source on that date. Check them again before relying on
 | DeepSeek model names are `deepseek-flash` and `deepseek-v4-pro`, base URL `https://api.deepseek.com`, both support tool calls | DeepSeek pricing page |
 | Google's official model list includes `gemini-3.8-flash` (thinking: `low`/`medium`/`high`) and `gemini-4-hydrogen` (thinking: `low`/`medium`/`high`/`xhigh`), both with function calling | Gemini API docs (`models/gemini-3.8-flash.md`, `models/gemini-4-hydrogen.md`) |
 | LiteLLM 1.114.2's bundled price table includes `deepseek/deepseek-flash`, `deepseek/deepseek-v4-pro`, `gemini/gemini-3.8-flash`, `gemini/gemini-4-hydrogen`, `openai/gpt-5.5`, and `gpt-5.4-mini-2026-03-17`, all with function calling enabled | Installed `litellm/model_prices_and_context_window_backup.json` |
+| Live `LiteLLMClient` calls verified on `gemini/gemini-3.8-flash` and `gemini/gemini-4-hydrogen` (tool calling, Gemini thought-signature preservation, cost tracking, and `tenacity==9.2.1` retries) | Live CLI, Docker `POST /tickets`, and 80-case eval runs (`evals/results/`) |
+| Live n8n 3.6.8 verification: Form Trigger 2.8 (`ignoreBots: true` answers 200 to browser UAs and 401 to bot UAs), Chat Trigger 1.5 (`responseMode: lastNode` works without an AI Agent node), Google Sheets 4.7 OAuth2 append/read/update, Webhook 2.3 Header Auth (`403` on wrong key), and Error Trigger → `DeskPilot - Send alert` firing on production workflow failure | Live local n8n 3.6.8 + Google Sheet E2E runs on 2026-12-20 |
+| Public support dataset licences checked: `bitext/Bitext-customer-support-llm-chatbot-training-dataset` (`CDLA-Sharing-1.0`) and `Tobi-Bueck/customer-support-tickets` (`CC BY-NC 4.0`) | [docs/guides/cleaning-raw-import.md](guides/cleaning-raw-import.md) |
 
 ## Not yet verified
 
-- Live provider calls through `LiteLLMClient` with the model strings above (pricing and strings are verified in LiteLLM 1.114.2, but no real API call has been made yet).
+- Live provider calls through `LiteLLMClient` for DeepSeek and OpenAI models (pricing and strings are verified in LiteLLM 1.114.2, and Gemini models are verified live).
 - What a full 50-task retail run costs. tau-bench's own docs list this as unknown.
-- The licences of the public support datasets on Hugging Face.

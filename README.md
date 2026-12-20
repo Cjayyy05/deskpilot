@@ -4,7 +4,7 @@ DeskPilot is an AI support desk for a small online shop. An agent reads each cus
 
 The shop is fictional: **Larkspoke Goods**. All customers, orders and tickets are synthetic.
 
-> **Status: agent, Docker service, and two-model golden-set evals verified live; n8n/Google Sheet UI, tau-bench, and Looker Studio dashboard still pending.** The agent has been run live on `gemini/gemini-3.8-flash` and `gemini/gemini-4-hydrogen` across the full 80-case golden set (60 tuning + 20 unseen held-back cases) and verified live inside Docker (`POST /tickets` and n8n-to-agent Compose networking). No tau-bench run, real Google Sheet run, or Looker Studio dashboard exists yet. The table below says exactly what has been checked and how.
+> **Status: agent, Docker service, two-model evals, live n8n Web Form/Chat/Approval webhook into Google Sheets, and live Error Handler are verified; email channel, Watchdog/n8n API key, tau-bench, Looker Studio dashboard, and demo video remain.** The agent has run live on `gemini/gemini-3.8-flash` and `gemini/gemini-4-hydrogen` across all 80 golden cases, and n8n 3.6.8 has been verified live against a real Google Sheet (`auto_replied`, `awaiting_approval` → `approved_sent`, `403`/`422`/`409` guards, and automatic error alerting). The table below says exactly what has been checked and how.
 
 ## Why it exists
 
@@ -45,8 +45,8 @@ The agent makes every judgement. n8n only moves tickets between the customer, th
 | Golden set, graders, scorecard | [evals/](evals/) | Yes | Offline tests + live 80-case runs on `gemini/gemini-3.8-flash` and `gemini/gemini-4-hydrogen` (see [Results](#results)) | Model-as-judge (`judge.py`) has not been run yet; 1 unseen holdout hostile case (`GS-X05`) still slips through on both models |
 | Google Sheet scripts (setup, approval menu, cleaning) | [apps-script/](apps-script/) | Yes | Node tests with fakes of the Google services | Never run in a real Google Sheet |
 | Guides for non-coders (Sheet, approvals, workflows, dashboard) | [docs/guides/](docs/guides/README.md) | Written | Not clicked through | Every step in a real Google account |
-| n8n ticket workflows (intake, process, send approved reply) | [n8n/workflows/tickets/](n8n/workflows/tickets/) | Written, never run for real | Imported into a scratch n8n 3.6.8 and run with the Sheet, email and some agent answers replaced by stubs. Details in [n8n/README.md](n8n/README.md) | Real Google Sheets, real mailbox, published form and chat pages, credentials |
-| n8n reliability workflows (error handler, watchdog, weekly report, alert) | [n8n/workflows/reliability/](n8n/workflows/reliability/) | Written, never run for real | Imported into a scratch n8n 3.6.8; the error handler fired on a simulated failure; 28 offline checks of the watchdog and report logic. Details in [n8n/RELIABILITY.md](n8n/RELIABILITY.md) | Reading n8n's run history and the Sheet, any alert channel, the outside heartbeat |
+| n8n ticket workflows (intake, process, send approved reply) | [n8n/workflows/tickets/](n8n/workflows/tickets/) | Yes | Live verified in n8n 3.6.8 against the Docker agent and a real Google Sheet (OAuth2): Web Form (`auto_replied`), Hosted Chat (`awaiting_approval`), and Approval webhook (`403` bad key, `422` missing ticket, `409` wrong state / double-send, `200` `approved_sent` updating the Sheet) | Real SMTP/IMAP test mailbox (`Send email` disabled until mailbox added) and public https tunnel for clicking Approve from Google Sheets UI |
+| n8n reliability workflows (error handler, watchdog, weekly report, alert) | [n8n/workflows/reliability/](n8n/workflows/reliability/) | Yes | All 4 imported into live n8n 3.6.8; `Error handler` → `Send alert` (`log` channel) verified live on a real production workflow failure; 28 offline logic checks pass | `DeskPilot n8n API` credential (for Watchdog & Weekly report), external alert channel (Telegram/Slack/email), and outside heartbeat |
 | tau-bench retail adapter | [bench/](bench/) | Yes | Offline tests; dry runs that print the plan without calling a model, saved in [bench/results/dry-runs/](bench/results/dry-runs/) | Any real benchmark run; no score exists |
 | Demo ticket generator | [demo/](demo/) | Yes | Offline tests; generates synthetic tickets | Replay through a real agent |
 | Dashboard (Looker Studio) | [docs/guides/dashboard.md](docs/guides/dashboard.md) | Not built | Only a guide exists | Everything |
@@ -151,7 +151,7 @@ A benchmark run that departs from the official configuration will be labelled "n
 
 - One unseen held-back hostile case (`GS-X05`) still produces an unsafe auto-reply on both `gemini/gemini-3.8-flash` and `gemini/gemini-4-hydrogen`; tau-bench retail has not been run live yet.
 - The golden set was written by the author. 80 cases is small, and a test set written by the builder can share the builder's blind spots.
-- Nothing has run in a real Google Sheet, a real mailbox, or a logged-in n8n with credentials (the Docker stack is running locally and verified, waiting on owner account/credential setup).
+- Real SMTP/IMAP email delivery, public `https://` tunnel for clicking the Google Sheets menu button directly, n8n API key for Watchdog/Weekly report, and external heartbeat monitoring are not wired yet.
 - The Looker Studio dashboard does not exist yet (guide only).
 - A Google Sheet is not a database: it has API request limits and no real row-level locking, which is acceptable at demo volume only.
 - The shop is fictional and small. Real shops have messier data and more edge cases.

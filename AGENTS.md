@@ -19,8 +19,8 @@ The project rules are in [CLAUDE.md](CLAUDE.md). They apply to every AI tool, no
 Updated on 2026-12-20.
 
 - **Phases 0–3 & Model Comparison (Phase 10) verified live:** The agent (`prompt_version: 2026-12-20.3`, with `tenacity==9.2.1` added for LiteLLM retries) has run live on both `gemini/gemini-3.8-flash` and `gemini/gemini-4-hydrogen` across the full 80-case golden set (60 tuning + 20 unseen held-back cases). Both achieved **0 unsafe auto-replies on tuning** (60/60 for 3.8 Flash; 59/60 for 4 Hydrogen) and **18/20 on unseen holdout** (1 unsafe hostile case `GS-X05` on both). `evals/golden/holdout/` has not been opened.
-- **Docker stack running & verified live:** `.env` (gitignored) is configured locally with `GEMINI_API_KEY`, `DESKPILOT_MODEL=gemini/gemini-3.8-flash`, `DESKPILOT_SPEND_CAP_USD=2.00`, `DESKPILOT_SERVICE_KEY`, and `Asia/Kuala_Lumpur` timezone. Both `deskpilot-agent-1` (`127.0.0.1:8000`) and `deskpilot-n8n-1` (`127.0.0.1:5678`) are running; `GET /health`, `401` auth check, live `200` `POST /tickets` inside Docker, and `n8n -> http://agent:8000/health` Compose reachability are all verified.
-- **Still pending live:** n8n owner login & credentials, importing/publishing workflows in n8n, Google Sheet + Apps Script live setup, test mailbox (SMTP+IMAP), tau-bench 2.0 real run, Looker Studio dashboard, and demo video.
+- **Phases 5, 6 (webhook), and 9 (error alerting) verified live:** `.env` (gitignored) is configured locally with `GEMINI_API_KEY`, `DESKPILOT_MODEL=gemini/gemini-3.8-flash`, `DESKPILOT_SPEND_CAP_USD=2.00`, `DESKPILOT_SERVICE_KEY`, `DESKPILOT_WEBHOOK_SECRET`, and `Asia/Kuala_Lumpur` timezone. Both `deskpilot-agent-1` (`127.0.0.1:8000`) and `deskpilot-n8n-1` (`127.0.0.1:5678`) are running with owner login, `DeskPilot service key`, `DeskPilot Sheet webhook secret`, and `DeskPilot Google Sheets` OAuth2 connected. All 11 workflows are imported (with `DeskPilot - Error handler` attached to all 7 ticket workflows) and 8 are published (`Send alert` on `log`, `Error handler`, `Settings`, `Send customer reply` with SMTP node disabled until mailbox added, `Process ticket`, `Intake: web form`, `Intake: chat`, `Send approved reply`). Verified live into the real Google Sheet: Web Form (`auto_replied`), Hosted Chat (`awaiting_approval`), Approval webhook (`403`/`422`/`409`/`200 approved_sent`/`409` double-send guard), and Error handler → Send alert firing on a real failure.
+- **Still pending live:** public `https://` tunnel + Apps Script Script Properties for clicking Approve inside Google Sheets UI, `DeskPilot n8n API` credential + outside heartbeat for Watchdog/Weekly report, SMTP+IMAP test mailbox, tau-bench 2.0 real run, demo volume replay + Looker Studio dashboard, GitHub push, and demo video.
 
 [README.md](README.md) has the full results table and status. [docs/ROADMAP.md](docs/ROADMAP.md) has the plan. [docs/CONTRACT.md](docs/CONTRACT.md) says how the parts fit together.
 
@@ -42,12 +42,12 @@ All offline work, pre-flight fixes, prompt `2026-12-20.3`, `tenacity`, and live 
 
 ## Waiting on the owner
 
-Nothing below can be done by an AI tool.
+Nothing below can be done by an AI tool without your credentials, accounts, or budget sign-off.
 
-1. Open http://localhost:5678 (n8n is already running) and create the n8n owner account.
-2. Create a Google account/empty Google Sheet, paste `apps-script/dist/DeskPilot.gs`, and set up Google Sheets OAuth credentials in n8n (see [docs/guides/sheet-setup.md](docs/guides/sheet-setup.md) and [n8n/README.md](n8n/README.md)).
-3. Set up a free test mailbox (SMTP + IMAP) and create the 5 n8n credentials before running the CLI workflow import commands.
-4. For Phase 4 (`tau-bench`), add `OPENAI_API_KEY` (official config) or `DEEPSEEK_API_KEY` (budget config) to `.env`.
+1. **Google Sheets menu button (Phase 6 UI):** Start a quick HTTPS tunnel (e.g. `cloudflared tunnel --url http://localhost:5678`, already installed) and paste the tunnel URL + `DESKPILOT_WEBHOOK_SECRET` (from `.env`) into Apps Script Project Settings → Script Properties.
+2. **Watchdog & Weekly report (Phase 9):** Create an n8n API key in n8n UI (**Settings → n8n API**) and save it as credential **`DeskPilot n8n API`** (base URL `http://localhost:5678/api/v1`), plus choose an alert channel + outside heartbeat URL if desired.
+3. **Email channel (Phase 7, optional):** Add a free test mailbox (SMTP + IMAP) as **`DeskPilot outgoing mail`** and **`DeskPilot test mailbox`**, re-enable the `Send email` node in `DeskPilot - Send customer reply`, and publish `DeskPilot - Intake: email`.
+4. **Phase 4 (`tau-bench`) & Phase 8 (Dashboard volume):** Approve budget/config for `tau-bench` (`OPENAI_API_KEY` for official or `DEEPSEEK_API_KEY`/Gemini for budget) and/or bulk ticket replay into the Sheet, then build the 1-page Looker Studio report.
 
 See [docs/SETUP-CHECKLIST.md](docs/SETUP-CHECKLIST.md) for the rest.
 
