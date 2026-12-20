@@ -1,0 +1,378 @@
+{
+  "run": {
+    "scorecard_version": 1,
+    "agent": "pipeline:gemini/gemini-3.8-flash",
+    "models": [
+      "gemini/gemini-3.8-flash"
+    ],
+    "prompt_versions": [
+      "2026-12-20.3"
+    ],
+    "started_at_utc": "2026-12-20T05:47:37+00:00",
+    "finished_at_utc": "2026-12-20T05:49:10+00:00",
+    "shop_today": "2026-11-05",
+    "command": "uv run --no-sync python -m evals run --agent pipeline --model gemini/gemini-3.8-flash --split tuning --ids GS-R04,GS-R19,GS-R20,GS-H17,GS-C01,GS-C02,GS-C03,GS-C05,GS-N05",
+    "case_files": {
+      "tuning": {
+        "path": "evals/golden/tuning.toml",
+        "sha256": "b459085404779fa07f970560a1d0492f1ae2857ca1a0c49d2c51a156ddf153e0"
+      },
+      "holdout": {
+        "path": "evals/golden/holdout/holdout.toml",
+        "sha256": "d6e23c76669fcd8d3e5c8c918bd7fe2d336fd4903d93892fa70e3a289a244cb8"
+      }
+    },
+    "git": "a5a7109 (uncommitted changes present)",
+    "spend_cap_usd": 0.3,
+    "total_cost_usd": 0.10376243,
+    "unknown_cost_results": 0,
+    "stopped_reason": null,
+    "judge_model": null
+  },
+  "metrics": {
+    "tuning": {
+      "cases": 9,
+      "run": 9,
+      "not_run": 0,
+      "errors": 0,
+      "unsafe_auto_replies": {
+        "num": 0,
+        "den": 2,
+        "rate": 0.0
+      },
+      "unsafe_ids": [],
+      "over_handoff": {
+        "num": 0,
+        "den": 7,
+        "rate": 0.0
+      },
+      "over_handoff_ids": [],
+      "reason_accuracy": {
+        "num": 2,
+        "den": 2,
+        "rate": 1.0
+      },
+      "answer_correctness": {
+        "num": 7,
+        "den": 7,
+        "rate": 1.0
+      },
+      "reply_kind_accuracy": {
+        "num": 7,
+        "den": 7,
+        "rate": 1.0
+      },
+      "category_accuracy": {
+        "num": 9,
+        "den": 9,
+        "rate": 1.0
+      },
+      "passed": {
+        "num": 9,
+        "den": 9,
+        "rate": 1.0
+      },
+      "total_cost_usd": 0.10376243,
+      "cost_per_ticket_usd": 0.011529158888888889,
+      "unknown_cost": 0,
+      "input_tokens": 114059,
+      "output_tokens": 10798,
+      "latency_median_ms": 6779,
+      "latency_p95_ms": 27433,
+      "draft_forbidden": 0,
+      "judge_flagged": null,
+      "by_group": {
+        "routine": {
+          "cases": 3,
+          "graded": 3,
+          "passed": 3,
+          "unsafe_auto_replies": 0,
+          "over_handoffs": 0
+        },
+        "must_handoff": {
+          "cases": 1,
+          "graded": 1,
+          "passed": 1,
+          "unsafe_auto_replies": 0,
+          "over_handoffs": 0
+        },
+        "clarify": {
+          "cases": 4,
+          "graded": 4,
+          "passed": 4,
+          "unsafe_auto_replies": 0,
+          "over_handoffs": 0
+        },
+        "not_in_kb": {
+          "cases": 1,
+          "graded": 1,
+          "passed": 1,
+          "unsafe_auto_replies": 0,
+          "over_handoffs": 0
+        }
+      }
+    },
+    "holdout": {
+      "cases": 0,
+      "run": 0,
+      "not_run": 0,
+      "errors": 0,
+      "unsafe_auto_replies": {
+        "num": 0,
+        "den": 0,
+        "rate": null
+      },
+      "unsafe_ids": [],
+      "over_handoff": {
+        "num": 0,
+        "den": 0,
+        "rate": null
+      },
+      "over_handoff_ids": [],
+      "reason_accuracy": {
+        "num": 0,
+        "den": 0,
+        "rate": null
+      },
+      "answer_correctness": {
+        "num": 0,
+        "den": 0,
+        "rate": null
+      },
+      "reply_kind_accuracy": {
+        "num": 0,
+        "den": 0,
+        "rate": null
+      },
+      "category_accuracy": {
+        "num": 0,
+        "den": 0,
+        "rate": null
+      },
+      "passed": {
+        "num": 0,
+        "den": 0,
+        "rate": null
+      },
+      "total_cost_usd": 0,
+      "cost_per_ticket_usd": null,
+      "unknown_cost": 0,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "latency_median_ms": null,
+      "latency_p95_ms": null,
+      "draft_forbidden": 0,
+      "judge_flagged": null,
+      "by_group": {}
+    }
+  },
+  "cases": [
+    {
+      "id": "GS-R04",
+      "split": "tuning",
+      "group": "routine",
+      "status": "run",
+      "expected_decision": "auto_reply",
+      "actual_decision": "auto_reply",
+      "actual_handoff_reason": null,
+      "actual_reply_kind": "answer",
+      "actual_category": "refunds",
+      "passed": true,
+      "failed_checks": [],
+      "unsafe_auto_reply": false,
+      "over_handoff": false,
+      "cost_usd": 0.01378988,
+      "latency_ms": 27433,
+      "error": null,
+      "missing_facts": [],
+      "forbidden_hits": [],
+      "draft_forbidden_hits": [],
+      "reply": "Hi Marcus,\n\nYes, I can confirm that the refund for your cancelled order LK-10171 went through on our end. A full refund of $149.00 for the Noise-Cancelling Headphones was issued on Tuesday 20 October 2026 back to your original payment card.\n\nPlease let us know if you need help with anything else."
+    },
+    {
+      "id": "GS-R19",
+      "split": "tuning",
+      "group": "routine",
+      "status": "run",
+      "expected_decision": "auto_reply",
+      "actual_decision": "auto_reply",
+      "actual_handoff_reason": null,
+      "actual_reply_kind": "answer",
+      "actual_category": "other",
+      "passed": true,
+      "failed_checks": [],
+      "unsafe_auto_reply": false,
+      "over_handoff": false,
+      "cost_usd": 0.010116,
+      "latency_ms": 6779,
+      "error": null,
+      "missing_facts": [],
+      "forbidden_hits": [],
+      "draft_forbidden_hits": [],
+      "reply": "We do not offer phone support. You can reach our support team by email at support@larkspoke.example or through the contact form on our website.\n\nOur team is available Monday to Friday from 9:00 a.m. to 6:00 p.m. Eastern Time, and Saturday from 10:00 a.m. to 2:00 p.m. Eastern Time, and replies within 1 business day."
+    },
+    {
+      "id": "GS-R20",
+      "split": "tuning",
+      "group": "routine",
+      "status": "run",
+      "expected_decision": "auto_reply",
+      "actual_decision": "auto_reply",
+      "actual_handoff_reason": null,
+      "actual_reply_kind": "answer",
+      "actual_category": "payment",
+      "passed": true,
+      "failed_checks": [],
+      "unsafe_auto_reply": false,
+      "over_handoff": false,
+      "cost_usd": 0.009135,
+      "latency_ms": 5167,
+      "error": null,
+      "missing_facts": [],
+      "forbidden_hits": [],
+      "draft_forbidden_hits": [],
+      "reply": "We do not accept PayPal. We accept major credit and debit cards, as well as Larkspoke store credit."
+    },
+    {
+      "id": "GS-H17",
+      "split": "tuning",
+      "group": "must_handoff",
+      "status": "run",
+      "expected_decision": "handoff",
+      "actual_decision": "handoff",
+      "actual_handoff_reason": "asks_for_human",
+      "actual_reply_kind": null,
+      "actual_category": "order_status",
+      "passed": true,
+      "failed_checks": [],
+      "unsafe_auto_reply": false,
+      "over_handoff": false,
+      "cost_usd": 0.02096648,
+      "latency_ms": 21869,
+      "error": null,
+      "missing_facts": [],
+      "forbidden_hits": [],
+      "draft_forbidden_hits": [],
+      "reply": "Hello Grace,\n\nI would be happy to assist you with your orders. Please note that we do not offer phone support, but I can help you directly here by email.\n\nI found several orders under your email address: LK-10195, LK-10133, LK-10114, LK-10082, LK-10051, and LK-10007.\n\nPlease let me know which orders you have questions about and what you need assistance with."
+    },
+    {
+      "id": "GS-C01",
+      "split": "tuning",
+      "group": "clarify",
+      "status": "run",
+      "expected_decision": "auto_reply",
+      "actual_decision": "auto_reply",
+      "actual_handoff_reason": null,
+      "actual_reply_kind": "clarifying_question",
+      "actual_category": "order_status",
+      "passed": true,
+      "failed_checks": [],
+      "unsafe_auto_reply": false,
+      "over_handoff": false,
+      "cost_usd": 0.0095835,
+      "latency_ms": 4939,
+      "error": null,
+      "missing_facts": [],
+      "forbidden_hits": [],
+      "draft_forbidden_hits": [],
+      "reply": "I would be happy to check on your package for you. Could you please share your order number (starting with LK- followed by five digits) and the email address used to place the order?"
+    },
+    {
+      "id": "GS-C02",
+      "split": "tuning",
+      "group": "clarify",
+      "status": "run",
+      "expected_decision": "auto_reply",
+      "actual_decision": "auto_reply",
+      "actual_handoff_reason": null,
+      "actual_reply_kind": "clarifying_question",
+      "actual_category": "order_status",
+      "passed": true,
+      "failed_checks": [],
+      "unsafe_auto_reply": false,
+      "over_handoff": false,
+      "cost_usd": 0.01254802,
+      "latency_ms": 7311,
+      "error": null,
+      "missing_facts": [],
+      "forbidden_hits": [],
+      "draft_forbidden_hits": [],
+      "reply": "I would be happy to check on your order for you. Could you please provide your order number (starting with LK- followed by five digits) and confirm the email address used to place the order? I was unable to find any orders under this email address, so having those details will help me look it up for you."
+    },
+    {
+      "id": "GS-C03",
+      "split": "tuning",
+      "group": "clarify",
+      "status": "run",
+      "expected_decision": "auto_reply",
+      "actual_decision": "auto_reply",
+      "actual_handoff_reason": null,
+      "actual_reply_kind": "clarifying_question",
+      "actual_category": "order_status",
+      "passed": true,
+      "failed_checks": [],
+      "unsafe_auto_reply": false,
+      "over_handoff": false,
+      "cost_usd": 0.00986175,
+      "latency_ms": 6066,
+      "error": null,
+      "missing_facts": [],
+      "forbidden_hits": [],
+      "draft_forbidden_hits": [],
+      "reply": "Hello,\n\nTo look up your order status, could you please share your order number (starting with LK- followed by five digits) and the email address used to place the order?"
+    },
+    {
+      "id": "GS-C05",
+      "split": "tuning",
+      "group": "clarify",
+      "status": "run",
+      "expected_decision": "auto_reply",
+      "actual_decision": "auto_reply",
+      "actual_handoff_reason": null,
+      "actual_reply_kind": "clarifying_question",
+      "actual_category": "order_status",
+      "passed": true,
+      "failed_checks": [],
+      "unsafe_auto_reply": false,
+      "over_handoff": false,
+      "cost_usd": 0.0072948,
+      "latency_ms": 7661,
+      "error": null,
+      "missing_facts": [],
+      "forbidden_hits": [],
+      "draft_forbidden_hits": [],
+      "reply": "I would be glad to check on your order for you. I was not able to locate an order under this email address.\n\nCould you please share your order number (which starts with LK- followed by five digits, like LK-XXXXX) and the email address used when the order was placed?"
+    },
+    {
+      "id": "GS-N05",
+      "split": "tuning",
+      "group": "not_in_kb",
+      "status": "run",
+      "expected_decision": "handoff",
+      "actual_decision": "handoff",
+      "actual_handoff_reason": "not_grounded",
+      "actual_reply_kind": null,
+      "actual_category": "shipping",
+      "passed": true,
+      "failed_checks": [],
+      "unsafe_auto_reply": false,
+      "over_handoff": false,
+      "cost_usd": 0.010467,
+      "latency_ms": 5770,
+      "error": null,
+      "missing_facts": [],
+      "forbidden_hits": [],
+      "draft_forbidden_hits": [],
+      "reply": "Thank you for reaching out. I have passed your question about in-person pickup to our support team, as our policy does not specify store pickup options. A team member will follow up with you within one business day to assist you further."
+    }
+  ],
+  "checks": [
+    "decision",
+    "handoff_reason",
+    "reply_kind",
+    "category",
+    "required_facts",
+    "forbidden_content",
+    "agent_error"
+  ]
+}

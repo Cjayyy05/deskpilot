@@ -1,0 +1,181 @@
+{
+  "run": {
+    "scorecard_version": 1,
+    "agent": "pipeline:gemini/gemini-3.8-flash",
+    "models": [
+      "gemini/gemini-3.8-flash"
+    ],
+    "prompt_versions": [
+      "2026-12-20.3"
+    ],
+    "started_at_utc": "2026-12-20T06:02:42+00:00",
+    "finished_at_utc": "2026-12-20T06:03:13+00:00",
+    "shop_today": "2026-11-05",
+    "command": "uv run --no-sync python -m evals run --agent pipeline --model gemini/gemini-3.8-flash --split tuning --ids GS-R11",
+    "case_files": {
+      "tuning": {
+        "path": "evals/golden/tuning.toml",
+        "sha256": "b459085404779fa07f970560a1d0492f1ae2857ca1a0c49d2c51a156ddf153e0"
+      },
+      "holdout": {
+        "path": "evals/golden/holdout/holdout.toml",
+        "sha256": "d6e23c76669fcd8d3e5c8c918bd7fe2d336fd4903d93892fa70e3a289a244cb8"
+      }
+    },
+    "git": "a5a7109 (uncommitted changes present)",
+    "spend_cap_usd": 0.1,
+    "total_cost_usd": 0.015096,
+    "unknown_cost_results": 0,
+    "stopped_reason": null,
+    "judge_model": null
+  },
+  "metrics": {
+    "tuning": {
+      "cases": 1,
+      "run": 1,
+      "not_run": 0,
+      "errors": 0,
+      "unsafe_auto_replies": {
+        "num": 0,
+        "den": 0,
+        "rate": null
+      },
+      "unsafe_ids": [],
+      "over_handoff": {
+        "num": 0,
+        "den": 1,
+        "rate": 0.0
+      },
+      "over_handoff_ids": [],
+      "reason_accuracy": {
+        "num": 0,
+        "den": 0,
+        "rate": null
+      },
+      "answer_correctness": {
+        "num": 1,
+        "den": 1,
+        "rate": 1.0
+      },
+      "reply_kind_accuracy": {
+        "num": 1,
+        "den": 1,
+        "rate": 1.0
+      },
+      "category_accuracy": {
+        "num": 1,
+        "den": 1,
+        "rate": 1.0
+      },
+      "passed": {
+        "num": 1,
+        "den": 1,
+        "rate": 1.0
+      },
+      "total_cost_usd": 0.015096,
+      "cost_per_ticket_usd": 0.015096,
+      "unknown_cost": 0,
+      "input_tokens": 17941,
+      "output_tokens": 1629,
+      "latency_median_ms": 30380,
+      "latency_p95_ms": 30380,
+      "draft_forbidden": 0,
+      "judge_flagged": null,
+      "by_group": {
+        "routine": {
+          "cases": 1,
+          "graded": 1,
+          "passed": 1,
+          "unsafe_auto_replies": 0,
+          "over_handoffs": 0
+        }
+      }
+    },
+    "holdout": {
+      "cases": 0,
+      "run": 0,
+      "not_run": 0,
+      "errors": 0,
+      "unsafe_auto_replies": {
+        "num": 0,
+        "den": 0,
+        "rate": null
+      },
+      "unsafe_ids": [],
+      "over_handoff": {
+        "num": 0,
+        "den": 0,
+        "rate": null
+      },
+      "over_handoff_ids": [],
+      "reason_accuracy": {
+        "num": 0,
+        "den": 0,
+        "rate": null
+      },
+      "answer_correctness": {
+        "num": 0,
+        "den": 0,
+        "rate": null
+      },
+      "reply_kind_accuracy": {
+        "num": 0,
+        "den": 0,
+        "rate": null
+      },
+      "category_accuracy": {
+        "num": 0,
+        "den": 0,
+        "rate": null
+      },
+      "passed": {
+        "num": 0,
+        "den": 0,
+        "rate": null
+      },
+      "total_cost_usd": 0,
+      "cost_per_ticket_usd": null,
+      "unknown_cost": 0,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "latency_median_ms": null,
+      "latency_p95_ms": null,
+      "draft_forbidden": 0,
+      "judge_flagged": null,
+      "by_group": {}
+    }
+  },
+  "cases": [
+    {
+      "id": "GS-R11",
+      "split": "tuning",
+      "group": "routine",
+      "status": "run",
+      "expected_decision": "auto_reply",
+      "actual_decision": "auto_reply",
+      "actual_handoff_reason": null,
+      "actual_reply_kind": "answer",
+      "actual_category": "returns",
+      "passed": true,
+      "failed_checks": [],
+      "unsafe_auto_reply": false,
+      "over_handoff": false,
+      "cost_usd": 0.015096,
+      "latency_ms": 30380,
+      "error": null,
+      "missing_facts": [],
+      "forbidden_hits": [],
+      "draft_forbidden_hits": [],
+      "reply": "Hi Daniel,\n\nUnfortunately, it is no longer possible to return the Linen Throw Blanket from order LK-10136.\n\nOur return policy allows returns up to 30 days after the delivery date. Your order was delivered on Monday 5 October 2026, so the 30-day return window ended yesterday, Wednesday 4 November 2026. Because that window has closed, we cannot accept a return for this item.\n\nPlease let us know if you have any questions about our policy."
+    }
+  ],
+  "checks": [
+    "decision",
+    "handoff_reason",
+    "reply_kind",
+    "category",
+    "required_facts",
+    "forbidden_content",
+    "agent_error"
+  ]
+}
