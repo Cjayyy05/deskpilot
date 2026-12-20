@@ -22,7 +22,7 @@ flowchart LR
     N -->|risky: draft| S[("Google Sheet<br/>ticket log")]
     S --> H["Person approves,<br/>edits or rejects"]
     H -->|approved reply| N
-    S --> B["Dashboard<br/>(planned)"]
+    S --> B["Dashboard<br/>Looker Studio"]
 ```
 
 The agent makes every judgement. n8n only moves tickets between the customer, the agent and the Sheet. More detail is in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
@@ -49,7 +49,7 @@ The agent makes every judgement. n8n only moves tickets between the customer, th
 | n8n reliability workflows (error handler, watchdog, weekly report, alert) | [n8n/workflows/reliability/](n8n/workflows/reliability/) | Yes | All 4 imported and published in live n8n 3.6.8 with `DeskPilot n8n API` credential verified; `Error handler` → `Send alert` (`log`) verified on a real failure; `Watchdog` running live every 5 minutes (`status=success` with alert deduplication); 28 offline logic checks pass | External alert channel (Telegram/Slack/email) and outside heartbeat URL |
 | tau-bench retail adapter | [bench/](bench/) | Yes | Offline tests (69 passed); dry runs in [bench/results/dry-runs/](bench/results/dry-runs/); live 2-task Gemini smoke tests (`--task-ids 6 16`) passed 2/2 for both DeskPilot and baseline (see [tau-bench retail](#tau-bench-retail)) | Full 50-task retail run and official OpenAI customer/judge configuration |
 | Demo ticket generator | [demo/](demo/) | Yes | Offline tests; 40 evenly sampled synthetic tickets from `demo/output/tickets.jsonl` replayed live through n8n Web Form (27) and Hosted Chat (13) into the real Google Sheet (`0` HTTP errors, `42/42` total live tickets succeeded) | Email intake channel replay |
-| Dashboard (Looker Studio) | [docs/guides/dashboard.md](docs/guides/dashboard.md) | Yes | Built live on top of the real `Daily` and `Tickets` Sheet tabs (5 KPI scorecards + top categories, ranked handoff reasons, and tickets per day; verified 42 tickets, 61.90% auto-resolved, `$0.0180` avg cost/ticket) | Public viewer-link sharing (currently private to owner) and repo screenshot |
+| Dashboard (Looker Studio) | [docs/guides/dashboard.md](docs/guides/dashboard.md), [docs/dashboard.png](docs/dashboard.png) | Yes | Built live on top of the real `Daily` and `Tickets` Sheet tabs with Owner's credentials (5 KPI scorecards + top categories, ranked handoff reasons, and tickets per day; verified 42 tickets, 61.90% auto-resolved, `$0.0180` avg cost/ticket; snapshot in [docs/dashboard.png](docs/dashboard.png)) | Enabling Unlisted link sharing (blocked in automated browser by reCAPTCHA; one manual click in Looker Studio) |
 
 ## Set up and run the offline tests
 
@@ -108,6 +108,12 @@ You need Windows with PowerShell. These commands come from [CLAUDE.md](CLAUDE.md
    ```
 
 The benchmark folder has its own environment and setup steps: see [bench/README.md](bench/README.md). To start n8n and the agent service locally you need Docker Desktop; see [CLAUDE.md](CLAUDE.md) and [n8n/README.md](n8n/README.md).
+
+## Dashboard
+
+Live one-page Looker Studio dashboard backed by the `Daily` and `Tickets` tabs of the DeskPilot Google Sheet (42 synthetic tickets processed live through n8n 3.6.8 and `gemini/gemini-3.8-flash` on 2026-12-20; exported from Looker Studio View mode with Owner's credentials):
+
+![DeskPilot Support Desk Dashboard](docs/dashboard.png)
 
 ## Results
 
@@ -168,7 +174,7 @@ A benchmark run that departs from the official configuration will be labelled "n
 - One unseen held-back hostile case (`GS-X05`) still produces an unsafe auto-reply on both `gemini/gemini-3.8-flash` and `gemini/gemini-4-hydrogen`; only a 2-task non-standard Gemini smoke test of `tau-bench` retail has been run (not a full 50-task benchmark).
 - The golden set was written by the author. 80 cases is small, and a test set written by the builder can share the builder's blind spots.
 - Real SMTP/IMAP email delivery, external alert channel (Telegram/Slack/email), and outside heartbeat monitoring are not wired yet (alerts currently go to n8n `log`).
-- The Looker Studio dashboard is currently private to the owner account (not shared publicly yet), and the demo video has not been recorded yet.
+- The Looker Studio dashboard is built and screenshotted ([docs/dashboard.png](docs/dashboard.png)) with Owner's credentials configured; public Unlisted link sharing awaits one manual Save click past Looker Studio's reCAPTCHA, and the demo video has not been recorded yet.
 - A Google Sheet is not a database: it has API request limits and no real row-level locking, which is acceptable at demo volume only.
 - The shop is fictional and small. Real shops have messier data and more edge cases.
 - This is a demo system with real tests, not a product for live customers.

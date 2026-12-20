@@ -12,7 +12,7 @@ This guide builds the one-page DeskPilot dashboard. It reads the `Daily` and `Ti
 
 Looker Studio is free and works in the browser. Reports are built by clicking, so there is no code here. Save screenshots of the finished page into `docs/` for the project write-up.
 
-> **Not yet tried in a real Google account.** No project Google account existed when this was written, so none of these steps have been clicked through. Steps marked **(not verified)** come from general knowledge of Looker Studio, not from a page we read. The function names and the data freshness and credentials settings were checked in Google's documentation on 20 December 2026. Button names may differ slightly. Follow the screen, and note any difference so this guide can be fixed.
+> **Verified live on 2026-12-20.** Built end-to-end in Looker Studio against the real `Daily` and `Tickets` tabs (42 live tickets, both data sources set to **Owner's credentials**, clean View-mode export saved in [docs/dashboard.png](../dashboard.png)). Note: Looker Studio automatically detected `date` (Date), `received_at`/`sent_at` (Date & Time), and `cost_usd` (Number) without needing `PARSE_DATE`/`PARSE_DATETIME`; adding a `Non-blank categories` filter (`RegExp Match` `.+`) keeps the Top categories bar chart tidy. Public link sharing (`Unlisted`) is gated by reCAPTCHA and should be saved manually in a normal browser.
 
 ## Before you start
 
