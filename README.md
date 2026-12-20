@@ -4,7 +4,7 @@ DeskPilot is an AI support desk for a small online shop. An agent reads each cus
 
 The shop is fictional: **Larkspoke Goods**. All customers, orders and tickets are synthetic.
 
-> **Status: agent, Docker service, two-model evals, live n8n Web Form/Chat/Approval webhook into Google Sheets, and live Error Handler are verified; email channel, Watchdog/n8n API key, tau-bench, Looker Studio dashboard, and demo video remain.** The agent has run live on `gemini/gemini-3.8-flash` and `gemini/gemini-4-hydrogen` across all 80 golden cases, and n8n 3.6.8 has been verified live against a real Google Sheet (`auto_replied`, `awaiting_approval` → `approved_sent`, `403`/`422`/`409` guards, and automatic error alerting). The table below says exactly what has been checked and how.
+> **Status: agent, Docker service, two-model evals, live n8n Web Form/Chat/Approval webhook + HTTPS tunnel into Google Sheets (42 live tickets), live Error Handler, and 2-task Gemini `tau-bench` smoke tests are verified; full 50-task `tau-bench`, email channel, Watchdog/n8n API key, Looker Studio dashboard, and demo video remain.** The agent has run live on `gemini/gemini-3.8-flash` and `gemini/gemini-4-hydrogen` across all 80 golden cases, processed 42 live tickets through n8n 3.6.8 into a real Google Sheet with zero workflow errors, and passed 2/2 retail smoke-test tasks on `tau-bench 2.0`. The table below says exactly what has been checked and how.
 
 ## Why it exists
 
@@ -45,10 +45,10 @@ The agent makes every judgement. n8n only moves tickets between the customer, th
 | Golden set, graders, scorecard | [evals/](evals/) | Yes | Offline tests + live 80-case runs on `gemini/gemini-3.8-flash` and `gemini/gemini-4-hydrogen` (see [Results](#results)) | Model-as-judge (`judge.py`) has not been run yet; 1 unseen holdout hostile case (`GS-X05`) still slips through on both models |
 | Google Sheet scripts (setup, approval menu, cleaning) | [apps-script/](apps-script/) | Yes | Node tests with fakes of the Google services | Never run in a real Google Sheet |
 | Guides for non-coders (Sheet, approvals, workflows, dashboard) | [docs/guides/](docs/guides/README.md) | Written | Not clicked through | Every step in a real Google account |
-| n8n ticket workflows (intake, process, send approved reply) | [n8n/workflows/tickets/](n8n/workflows/tickets/) | Yes | Live verified in n8n 3.6.8 against the Docker agent and a real Google Sheet (OAuth2): Web Form (`auto_replied`), Hosted Chat (`awaiting_approval`), and Approval webhook (`403` bad key, `422` missing ticket, `409` wrong state / double-send, `200` `approved_sent` updating the Sheet) | Real SMTP/IMAP test mailbox (`Send email` disabled until mailbox added) and public https tunnel for clicking Approve from Google Sheets UI |
+| n8n ticket workflows (intake, process, send approved reply) | [n8n/workflows/tickets/](n8n/workflows/tickets/) | Yes | Live verified in n8n 3.6.8 against the Docker agent and a real Google Sheet (OAuth2): 42 live tickets processed cleanly (Web Form + Hosted Chat, `status=success` on all 42), Approval webhook (`403`/`422`/`409`/`200 approved_sent` + double-send guard), and public `https://` tunnel (`cloudflared`) reaching the webhook | Real SMTP/IMAP test mailbox (`Send email` disabled until mailbox added) and clicking Approve inside the Google Sheets UI |
 | n8n reliability workflows (error handler, watchdog, weekly report, alert) | [n8n/workflows/reliability/](n8n/workflows/reliability/) | Yes | All 4 imported into live n8n 3.6.8; `Error handler` → `Send alert` (`log` channel) verified live on a real production workflow failure; 28 offline logic checks pass | `DeskPilot n8n API` credential (for Watchdog & Weekly report), external alert channel (Telegram/Slack/email), and outside heartbeat |
-| tau-bench retail adapter | [bench/](bench/) | Yes | Offline tests; dry runs that print the plan without calling a model, saved in [bench/results/dry-runs/](bench/results/dry-runs/) | Any real benchmark run; no score exists |
-| Demo ticket generator | [demo/](demo/) | Yes | Offline tests; generates synthetic tickets | Replay through a real agent |
+| tau-bench retail adapter | [bench/](bench/) | Yes | Offline tests (69 passed); dry runs in [bench/results/dry-runs/](bench/results/dry-runs/); live 2-task Gemini smoke tests (`--task-ids 6 16`) passed 2/2 for both DeskPilot and baseline (see [tau-bench retail](#tau-bench-retail)) | Full 50-task retail run and official OpenAI customer/judge configuration |
+| Demo ticket generator | [demo/](demo/) | Yes | Offline tests; 40 evenly sampled synthetic tickets from `demo/output/tickets.jsonl` replayed live through n8n Web Form (27) and Hosted Chat (13) into the real Google Sheet (`0` HTTP errors, `42/42` total live tickets succeeded) | Email intake channel replay |
 | Dashboard (Looker Studio) | [docs/guides/dashboard.md](docs/guides/dashboard.md) | Not built | Only a guide exists | Everything |
 
 ## Set up and run the offline tests
@@ -131,9 +131,25 @@ Key takeaways from the first two real runs:
 - **Cost vs. accuracy:** `gemini/gemini-3.8-flash` costs less than half as much per ticket ($0.011 vs $0.025) and matches `gemini/gemini-4-hydrogen` on overall held-back pass rate (18/20 = 90%). `gemini/gemini-4-hydrogen` reached 100% held-back answer correctness (9/9 vs 8/9) and lower tail latency (p95 ~13–14 s vs ~19–21 s).
 - **Honest failure on unseen holdout:** Both models hit 0 unsafe auto-replies on the 60 tuning cases, and both missed the same unseen held-back hostile case (`GS-X05`). `evals/golden/holdout/` has not been opened.
 
-### tau-bench retail
+### tau-bench retail (2-task smoke test, 2026-12-20)
 
-**No real tau-bench run yet.** Only offline adapter tests and `--dry-run` plans exist so far in [bench/results/dry-runs/](bench/results/dry-runs/).
+> **Label: smoke test on 2 of 50 tasks, not a benchmark result; non-standard configuration, not comparable to the leaderboard.**
+>
+> Scope: tasks `6` (DB state) and `16` (DB state + natural-language assertions) from the frozen 50-task English retail cell of `tau-bench 2.0` (`text-v1`, 1 trial, seed 300; not comparable with `tau-bench 1.x`). Both runs used `gemini/gemini-3.8-flash` for the agent and `gemini/gemini-4-hydrogen` for the simulated customer, communication judge, and NL-assertion judge (with `response_format: {"type": "json_object"}` so Gemini returns raw JSON for `tau2`'s `json.loads()` parser).
+
+| Agent | Agent type | Tasks passed | Agent tokens (prompt / completion) | Agent cost (sum of turn costs in `results.json`*) | User simulator cost | Saved run |
+| --- | --- | --- | --- | --- | --- | --- |
+| DeskPilot (`--agent deskpilot`) | Custom agent scaffold via [bench/tau2_adapter.py](bench/tau2_adapter.py) | 2 / 2 (100.0%) | 214,399 / 11,413 | $0.1050 | $0.0336 | [RUN.md](bench/results/deskpilot-gemini-smoke-2026-12-20/RUN.md) |
+| tau2 built-in baseline (`--agent llm_agent`) | Built-in `LLMAgent` | 2 / 2 (100.0%) | 145,890 / 6,576 | $0.0784 | $0.0229 | [RUN.md](bench/results/baseline-gemini-smoke-2026-12-20/RUN.md) |
+
+*\*Note: `tau2 2.0.0`'s `get_cost()` reports `agent_cost: null` (`unknown` in `RUN.md`) for both agents because the static greeting `"Hi! How can I help you today?"` has no cost field; the per-turn agent costs above are summed directly from the recorded assistant messages in each saved `results.json`. Extrapolated 50-task estimate (1 trial, this non-standard Gemini setup, excluding retry variance): ~$3.58 for DeskPilot + ~$2.62 for baseline (~$6.20 raw; allow ~$9–$10 with margin).*
+
+Commands that produced the two saved smoke tests (run from `bench/`):
+
+- DeskPilot: `uv run --no-sync python run_tau2.py run --benchmark text --language en --domain retail --task-ids 6 16 --agent deskpilot --agent-llm gemini/gemini-3.8-flash --user-llm gemini/gemini-4-hydrogen --user-llm-args '{\"reasoning_effort\":\"low\"}' --communicate-judge '{\"model\":\"gemini/gemini-4-hydrogen\"}' --nl-judge-llm gemini/gemini-4-hydrogen --nl-judge-llm-args '{\"reasoning_effort\":\"low\",\"response_format\":{\"type\":\"json_object\"}}' --save-to deskpilot-gemini-smoke-2026-12-20`
+- Baseline: the same with `--agent llm_agent --save-to baseline-gemini-smoke-2026-12-20`
+
+A full 50-task benchmark run has not been executed yet. Offline dry-run plans are saved in [bench/results/dry-runs/](bench/results/dry-runs/).
 
 The two `fake-*` folders in [evals/results/](evals/results/) are runs against **fake** agents to verify that the graders catch mistakes.
 
@@ -149,9 +165,9 @@ A benchmark run that departs from the official configuration will be labelled "n
 
 ## Known limits
 
-- One unseen held-back hostile case (`GS-X05`) still produces an unsafe auto-reply on both `gemini/gemini-3.8-flash` and `gemini/gemini-4-hydrogen`; tau-bench retail has not been run live yet.
+- One unseen held-back hostile case (`GS-X05`) still produces an unsafe auto-reply on both `gemini/gemini-3.8-flash` and `gemini/gemini-4-hydrogen`; only a 2-task non-standard Gemini smoke test of `tau-bench` retail has been run (not a full 50-task benchmark).
 - The golden set was written by the author. 80 cases is small, and a test set written by the builder can share the builder's blind spots.
-- Real SMTP/IMAP email delivery, public `https://` tunnel for clicking the Google Sheets menu button directly, n8n API key for Watchdog/Weekly report, and external heartbeat monitoring are not wired yet.
+- Real SMTP/IMAP email delivery, n8n API key for Watchdog/Weekly report, external heartbeat monitoring, and clicking Approve inside the Google Sheets UI (once the tunnel URL and secret are pasted into Apps Script Properties) are not wired yet.
 - The Looker Studio dashboard does not exist yet (guide only).
 - A Google Sheet is not a database: it has API request limits and no real row-level locking, which is acceptable at demo volume only.
 - The shop is fictional and small. Real shops have messier data and more edge cases.

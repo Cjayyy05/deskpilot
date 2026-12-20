@@ -259,10 +259,17 @@ Whatever the kind, also say:
 - **`audioop-lts`** is added for Python 3.13, as above.
 - **The root project is not installed as a package.** It has no build system, so `pyproject.toml` here installs only its dependencies (`package = false`), and `run_tau2.py` and pytest put the repo root on the Python path.
 
-## Not yet tested (needs an API key)
+## Verified live vs. not yet tested
 
-- Any real model call through the adapter: the core's `LiteLLMClient` against DeepSeek, Gemini or OpenAI inside tau-bench.
-- tau-bench's worker processes running `--agent deskpilot` for real. The launch command and registration are tested offline; a real run is the first time a worker builds the agent.
-- The budget overrides taking effect in a real run: the customer on Gemini, and the NL-assertion judge swap inside the worker process.
-- Whether `reasoning_effort: low` is accepted by Gemini 3.8 Flash for the customer and judges (LiteLLM drops unsupported arguments, because tau-bench sets `litellm.drop_params = True`).
-- Real cost figures, and the cost estimate's accuracy.
+Verified live on 2026-12-20 via 2-task non-standard Gemini smoke tests (`--task-ids 6 16`, saved in [results/deskpilot-gemini-smoke-2026-12-20/RUN.md](results/deskpilot-gemini-smoke-2026-12-20/RUN.md) and [results/baseline-gemini-smoke-2026-12-20/RUN.md](results/baseline-gemini-smoke-2026-12-20/RUN.md)):
+
+- Real model calls through `bench/tau2_adapter.py` (`LiteLLMClient` against `gemini/gemini-3.8-flash` inside tau-bench), including multi-step tool calling and Gemini thought-signature preservation.
+- tau-bench worker processes launching through `run_tau2.py worker` and building `--agent deskpilot` for real (2/2 tasks passed, 0 infrastructure errors).
+- Budget overrides inside worker processes (`gemini/gemini-4-hydrogen` customer simulator and NL-assertion judge).
+- **Quirk 1 (Gemini NL-assertion judge):** `tau2`'s `NLAssertionsEvaluator` calls `json.loads(assistant_message.content)` directly, so Gemini models wrap JSON in markdown fences and fail unless passed `--nl-judge-llm-args '{\"reasoning_effort\":\"low\",\"response_format\":{\"type\":\"json_object\"}}'`.
+- **Quirk 2 (`tau2` `agent_cost` summary):** `tau2 2.0.0`'s `get_cost()` returns `None` (`unknown` in `RUN.md`) for both `deskpilot` and `llm_agent` because the static initial greeting `"Hi! How can I help you today?"` has `cost=None`. Individual assistant turn costs are still recorded inside `results.json`.
+
+Not yet tested:
+
+- A full 50-task retail benchmark run (needs owner budget sign-off; ~$6.20 estimated raw cost for both agents on the non-standard Gemini config).
+- Live calls against DeepSeek (`DEEPSEEK_API_KEY`) or the official OpenAI customer/judge configuration (`OPENAI_API_KEY`).
