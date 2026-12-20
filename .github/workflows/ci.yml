@@ -39,6 +39,15 @@ jobs:
       - name: Ruff format check
         run: uv run --no-sync ruff format --check .
 
+      - name: Build synthetic shop database
+        run: uv run --no-sync python -m agent.domains.shop.build_db
+
+      - name: Generate synthetic demo tickets
+        run: uv run --no-sync python -m demo.generate
+
+      - name: Validate golden set grounding
+        run: uv run --no-sync python -m evals validate
+
       - name: Python tests (fake model, offline)
         run: uv run --no-sync pytest
 
@@ -55,5 +64,8 @@ jobs:
         with:
           node-version: "26"
 
-      - name: Node tests
+      - name: Node tests (Google Sheet scripts)
         run: node --test "apps-script/test/*.test.js"
+
+      - name: Node checks (n8n reliability workflow logic)
+        run: node n8n/workflows/reliability/tests/check-code-nodes.js
